@@ -3,18 +3,33 @@
 import {
   decryptTotpSecret,
   encryptTotpSecret,
+  generateRecoveryCodes,
   generateTotpSecret,
+  hashRecoveryCode,
   readTotpEncryptionKey,
   verifyTotpCode,
 } from "@tablino/auth";
-import { confirmAdminTotpEnrollment, getAdminTotpState, startAdminTotpEnrollment } from "@tablino/db";
+import {
+  checkRateLimit,
+  confirmAdminTotpEnrollment,
+  consumeAdminTotpRecoveryCode,
+  getAdminTotpLoginState,
+  getAdminTotpState,
+  recordAdminTotpLogin,
+  recordFailure,
+  replaceAdminTotpRecoveryCodes,
+  resetAttempts,
+  startAdminTotpEnrollment,
+} from "@tablino/db";
 import { revalidatePath } from "next/cache";
 import { forbidden } from "next/navigation";
+import { getAdmin2faMessage, runAdmin2faRecoveryCodesRegeneration } from "@/lib/admin-2fa-gate.mjs";
 import { requireAdminPermission } from "@/lib/authorization";
 
 export type TotpEnrollState = {
   status: "idle" | "error" | "success";
   message: string | null;
+  recoveryCodes?: string[];
 };
 
 const MISSING_KEY = "Double authentification indisponible : configuration du serveur incomplète.";
@@ -73,10 +88,15 @@ export async function confirmTotpEnrollmentAction(
     return { status: "error", message: "Code incorrect. Vérifiez l’heure du téléphone et réessayez." };
   }
 
+  const recoveryCodes = generateRecoveryCodes();
+  const recoveryCodeHashes = recoveryCodes.map((recoveryCode) => hashRecoveryCode(recoveryCode));
+  if (recoveryCodeHashes.some((hash) => hash === null)) return { status: "error", message: MISSING_KEY };
+
   const result = await confirmAdminTotpEnrollment({
     userId: user.id,
     secretEncrypted: state.secretEncrypted,
     step: verification.step,
+    recoveryCodeHashes: recoveryCodeHashes as string[],
   });
   if (!result.ok) {
     if (result.reason === "not_pending") {
@@ -85,5 +105,39 @@ export async function confirmTotpEnrollmentAction(
     forbidden();
   }
   revalidatePath("/securite");
-  return { status: "success", message: "Double authentification activée." };
+  return { status: "success", message: "Double authentification activée.", recoveryCodes };
+}
+
+/** Nouveaux codes de secours : exige un code de l'application d'authentification ou un code de secours valide. */
+export async function regenerateRecoveryCodesAction(
+  _previousState: TotpEnrollState,
+  formData: FormData,
+): Promise<TotpEnrollState> {
+  const user = await requireAdminPermission("adminHome");
+  const result = await runAdmin2faRecoveryCodesRegeneration({
+    userId: user.id,
+    code: formData.get("code"),
+    nowMs: Date.now(),
+    deps: {
+      checkRateLimit: (id) => checkRateLimit("totp_verify", id),
+      recordFailure: (id) => recordFailure("totp_verify", id),
+      resetAttempts: (id) => resetAttempts("totp_verify", id),
+      readKey: () => readTotpEncryptionKey(),
+      getLoginState: (id) => getAdminTotpLoginState({ userId: id }),
+      decrypt: decryptTotpSecret,
+      verifyCode: verifyTotpCode,
+      confirmEnrollment: confirmAdminTotpEnrollment,
+      recordLogin: recordAdminTotpLogin,
+      generateRecoveryCodes: () => generateRecoveryCodes(),
+      hashRecoveryCode,
+      consumeRecoveryCode: consumeAdminTotpRecoveryCode,
+      replaceRecoveryCodes: replaceAdminTotpRecoveryCodes,
+    },
+  });
+  if (!result.ok) {
+    if (result.reason === "not_authorized") forbidden();
+    return { status: "error", message: getAdmin2faMessage(result.reason) };
+  }
+  revalidatePath("/securite");
+  return { status: "success", message: "Nouveaux codes de secours créés.", recoveryCodes: result.recoveryCodes };
 }

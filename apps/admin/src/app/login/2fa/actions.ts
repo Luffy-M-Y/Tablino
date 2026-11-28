@@ -3,15 +3,18 @@
 import {
   decryptTotpSecret,
   encryptTotpSecret,
+  generateRecoveryCodes,
   generateTotpSecret,
   getAdmin2faPendingCookieConfig,
   getSessionCookieConfig,
+  hashRecoveryCode,
   readTotpEncryptionKey,
   verifyAdmin2faPendingToken,
   verifyTotpCode,
 } from "@tablino/auth";
 import {
   checkRateLimit,
+  consumeAdminTotpRecoveryCode,
   confirmAdminTotpEnrollment,
   createStudentSession,
   getAdminTotpLoginState,
@@ -29,7 +32,7 @@ import {
   runAdmin2faVerification,
 } from "@/lib/admin-2fa-gate.mjs";
 
-export type Login2faState = { message: string | null };
+export type Login2faState = { message: string | null; recoveryCodes?: string[] };
 
 async function readPendingUserId(): Promise<string | null> {
   const raw = (await cookies()).get(getAdmin2faPendingCookieConfig().name)?.value;
@@ -78,6 +81,9 @@ export async function verifyLogin2faAction(
       verifyCode: verifyTotpCode,
       confirmEnrollment: confirmAdminTotpEnrollment,
       recordLogin: recordAdminTotpLogin,
+      generateRecoveryCodes: () => generateRecoveryCodes(),
+      hashRecoveryCode,
+      consumeRecoveryCode: consumeAdminTotpRecoveryCode,
     },
   });
   if (!result.ok || userId === null) {
@@ -93,5 +99,7 @@ export async function verifyLogin2faAction(
     expires: session.expires,
   });
   cookieStore.set(pendingCookieConfig.name, "", { ...pendingCookieConfig.options, maxAge: 0 });
+  // Première activation : les codes de secours sont affichés une seule fois, avant l’accueil.
+  if (result.recoveryCodes !== null) return { message: null, recoveryCodes: result.recoveryCodes };
   redirect("/");
 }
