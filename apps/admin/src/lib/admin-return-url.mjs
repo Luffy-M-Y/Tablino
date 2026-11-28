@@ -140,6 +140,26 @@ export function buildUniversitySignupUrl({ adminRootDomain, secure, token }) {
   return url.toString();
 }
 
+/** Valeur fixe du paramètre de /signup après une connexion Google admin avec un compte inconnu. */
+export const ADMIN_UNKNOWN_GOOGLE_ACCOUNT_PARAM = "inconnu";
+
+/**
+ * Construit l'URL d'inscription d'université après une connexion Google admin avec un compte inconnu :
+ * https://inscription-admin.{ADMIN_ROOT_DOMAIN}/signup?google=inconnu (aucune adresse e-mail dans l'URL).
+ *
+ * @param {{ adminRootDomain: string, secure: boolean }} options
+ * @returns {string | null}
+ */
+export function buildAdminUnknownGoogleAccountSignupUrl({ adminRootDomain, secure }) {
+  const normalizedRootDomain = normalizeAdminRootDomain(adminRootDomain);
+  if (normalizedRootDomain === null) return null;
+
+  const scheme = secure ? "https" : "http";
+  const url = new URL(`${scheme}://inscription-admin.${normalizedRootDomain}/signup`);
+  url.searchParams.set("google", ADMIN_UNKNOWN_GOOGLE_ACCOUNT_PARAM);
+  return url.toString();
+}
+
 /**
  * Construit l'URL de transfert université avec le code.
  *

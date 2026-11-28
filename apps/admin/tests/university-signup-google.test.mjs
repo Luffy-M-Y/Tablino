@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createAdminGoogleUniversityResolver } from "../src/lib/admin-google-resolver.mjs";
-import { buildAdminLoginUrl, buildUniversitySignupUrl } from "../src/lib/admin-return-url.mjs";
+import {
+  buildAdminLoginUrl,
+  buildAdminUnknownGoogleAccountSignupUrl,
+  buildUniversitySignupUrl,
+} from "../src/lib/admin-return-url.mjs";
 import { runStartUniversityGoogleSignup } from "../src/lib/auth-admin-google-start.mjs";
 import { getAuthAdminSigninPage } from "../src/lib/auth-admin-signin.mjs";
 import { createAuthAdminStartHandler } from "../src/lib/auth-admin-start.mjs";
@@ -217,4 +221,17 @@ test("university Google signup starts only on the signup host", async () => {
     const result = await runStartUniversityGoogleSignup(refused);
     assert.equal(result.ok, false);
   }
+});
+
+test("unknown Google admin account URL points to /signup on the signup host, without e-mail", () => {
+  assert.equal(
+    buildAdminUnknownGoogleAccountSignupUrl({ adminRootDomain: "localhost:3001", secure: false }),
+    "http://inscription-admin.localhost:3001/signup?google=inconnu",
+  );
+  assert.equal(
+    buildAdminUnknownGoogleAccountSignupUrl({ adminRootDomain: "example.test", secure: true }),
+    "https://inscription-admin.example.test/signup?google=inconnu",
+  );
+  assert.equal(buildAdminUnknownGoogleAccountSignupUrl({ adminRootDomain: "bad/domain", secure: false }), null);
+  assert.equal(buildAdminUnknownGoogleAccountSignupUrl({ adminRootDomain: "", secure: false }), null);
 });

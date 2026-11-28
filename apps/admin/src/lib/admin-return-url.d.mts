@@ -34,6 +34,11 @@ export function buildUniversitySignupUrl(options: {
   secure: boolean;
   token: string;
 }): string | null;
+export const ADMIN_UNKNOWN_GOOGLE_ACCOUNT_PARAM: "inconnu";
+export function buildAdminUnknownGoogleAccountSignupUrl(options: {
+  adminRootDomain: string;
+  secure: boolean;
+}): string | null;
 
 export function buildAdminTransferRedirectUrl(options: {
   slug: string;
