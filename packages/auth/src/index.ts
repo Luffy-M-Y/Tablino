@@ -75,6 +75,11 @@ type AuthOptionsContext = {
   resolveGoogleSuperExistingAccountUrl?: (token: string) => Promise<string | null>;
   resolveGoogleSuperTransferUrl?: (code: string) => Promise<string | null>;
   resolveUniversitySignupUrl?: (token: string) => Promise<string | null>;
+  /**
+   * Compte Google inconnu à la connexion d'une université (hôte {slug}-admin) : page d'inscription
+   * d'université (adresse absolue) avec un message fixe. Jamais pour sup-admin (invitations seulement).
+   */
+  resolveAdminUnknownAccountSignupUrl?: () => Promise<string | null>;
   isAuthAdminCentral?: boolean;
   errorPage?: string;
   checkAdminInvitationGoogleEligibility?: typeof checkAdminInvitationGoogleEligibility;
@@ -90,6 +95,18 @@ type AuthOptionsContext = {
     revokedAt: Date | null;
   } | null>;
 };
+
+/** Adresse d'inscription pour un compte Google admin inconnu, ou null (repli sur la page d'erreur). */
+async function resolveAdminUnknownAccountSignupUrl(context: AuthOptionsContext): Promise<string | null> {
+  try {
+    const url = context.resolveAdminUnknownAccountSignupUrl
+      ? await context.resolveAdminUnknownAccountSignupUrl()
+      : null;
+    return typeof url === "string" && url.length > 0 ? url : null;
+  } catch {
+    return null;
+  }
+}
 
 async function getAdminInvitationContext(
   context: AuthOptionsContext,
@@ -932,6 +949,8 @@ export function createAuthOptions(context: AuthOptionsContext): NextAuthOptions 
         if (!storedUser) {
           if (context.surface === "admin" && context.isAuthAdminCentral) {
             await deleteGoogleAuthContext(googleAuthContexts, account.providerAccountId, context.surface);
+            const unknownAccountSignupUrl = await resolveAdminUnknownAccountSignupUrl(context);
+            if (unknownAccountSignupUrl !== null) return unknownAccountSignupUrl;
             return decideAdminGoogleSignIn({
               isAuthAdminCentral: true,
               user: null,

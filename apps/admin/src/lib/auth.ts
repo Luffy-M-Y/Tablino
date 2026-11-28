@@ -6,6 +6,7 @@ import { createAdminGoogleUniversityResolver } from "./admin-google-resolver.mjs
 import { isAuthAdminCentralHost } from "./admin-host.mjs";
 import {
   buildAdminGoogleExistingAccountUrl,
+  buildAdminUnknownGoogleAccountSignupUrl,
   buildSuperAdminGoogleExistingAccountUrl,
   buildSuperAdminTransferRedirectUrl,
   buildUniversitySignupUrl,
@@ -76,6 +77,14 @@ export function getAdminAuthOptions(host: string | null) {
         adminRootDomain,
         secure: process.env.NODE_ENV === "production",
         token,
+      });
+    },
+    resolveAdminUnknownAccountSignupUrl: async () => {
+      const adminRootDomain = process.env.ADMIN_ROOT_DOMAIN;
+      if (!adminRootDomain) return null;
+      return buildAdminUnknownGoogleAccountSignupUrl({
+        adminRootDomain,
+        secure: process.env.NODE_ENV === "production",
       });
     },
     isAuthAdminCentral: isAuthAdminCentralHost(host, process.env.AUTH_ADMIN_CENTRAL_HOST),
