@@ -1,7 +1,7 @@
 export const instant = false;
 
 import type { CSSProperties } from "react";
-import { decideStudentAccess } from "@tablino/db";
+import { PLAN_CONFIG, decideStudentAccess } from "@tablino/db";
 import { forbidden } from "next/navigation";
 import { describeAccessStatus, formatAccessDate } from "@/lib/access-status.mjs";
 import { requireStudentSession } from "@/lib/authorization";
@@ -9,6 +9,9 @@ import { BackButton } from "@/components/ui/BackButton";
 import { PageContainer, cardClass, errorClass, linkClass, mutedClass, primaryButtonClass } from "@/components/ui/kit";
 import { ClearPaymentParam } from "./clear-payment-param";
 import { TrialForm } from "./trial-form";
+
+const PRO_PRICE_LABEL = `${new Intl.NumberFormat("fr-FR").format(PLAN_CONFIG.premium_pro.priceXof)} FCFA`;
+const PRO_DURATION_LABEL = `pour ${PLAN_CONFIG.premium_pro.durationDays} jours`;
 
 // Retour de /paiement/retour (?paiement=...) : message affiché, aucune décision prise ici.
 const PAYMENT_MESSAGES = {
@@ -122,6 +125,10 @@ export default async function ChoisirAccesPage({
           className={`${cardClass} tbl-reveal`}
         >
           <h2 className="mb-2 text-2xl font-bold text-[color:var(--color-text)]">Pro</h2>
+          <p className="mb-3">
+            <span className="text-3xl font-bold text-[color:var(--color-text)]">{PRO_PRICE_LABEL}</span>{" "}
+            <span className={`text-sm ${mutedClass}`}>{PRO_DURATION_LABEL}</span>
+          </p>
           <p className={`mb-6 text-sm ${mutedClass}`}>
             Acc&eacute;dez &agrave; vos cours et devoirs, t&eacute;l&eacute;chargement compris.
           </p>
