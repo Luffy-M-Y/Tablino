@@ -3,13 +3,13 @@ export type Plan = "premium_pro";
 export const PLANS: Plan[] = ["premium_pro"];
 export const TRIAL_DAYS = 30;
 
-// Prix FICTIFS, à remplacer.
+// Prix réel du Pro (décision de M-Y du 28/11/2026).
 export const PLAN_CONFIG: Record<Plan, {
   priceXof: number;
   durationDays: number;
 }> = {
   premium_pro: {
-    priceXof: 1000,
+    priceXof: 999,
     durationDays: 30,
   },
 };
