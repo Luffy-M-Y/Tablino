@@ -211,6 +211,13 @@
       "when": 1795889392326,
       "tag": "0029_common_stone_men",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795891941065,
+      "tag": "0030_cuddly_toad_men",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,8 @@ import { buildSecurityHeaders } from "./src/lib/security-headers.mjs";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Journal des Server Actions en développement : il afficherait l'état précédent (secret 2FA, codes de secours).
+  logging: { serverFunctions: false },
   experimental: {
     authInterrupts: true,
     serverActions: { bodySizeLimit: "25mb" },

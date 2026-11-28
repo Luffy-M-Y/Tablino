@@ -712,6 +712,8 @@ export const adminTotp = pgTable("admin_totp", {
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
   secretEncrypted: text("secret_encrypted").notNull(),
+  // Changement de téléphone : nouveau secret chiffré en attente de confirmation (le secret actif reste valable).
+  pendingSecretEncrypted: text("pending_secret_encrypted"),
   enabledAt: timestamp("enabled_at"),
   lastUsedStep: bigint("last_used_step", { mode: "number" }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
