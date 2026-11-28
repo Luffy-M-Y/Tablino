@@ -732,6 +732,33 @@ export const adminTotpRecoveryCodes = pgTable("admin_totp_recovery_codes", {
   unique("admin_totp_recovery_codes_user_hash_uq").on(t.userId, t.codeHash),
 ]).enableRLS();
 
+// Journal des remises à zéro de la 2FA (12 mois) : par le super admin (admin) ou par script (chef).
+export const adminTotpResetAudit = pgTable("admin_totp_reset_audit", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  targetUserId: uuid("target_user_id")
+    .references(() => users.id, { onDelete: "set null" }),
+  actorUserId: uuid("actor_user_id")
+    .references(() => users.id, { onDelete: "set null" }),
+  targetEmail: varchar("target_email", { length: 255 }).notNull(),
+  actorEmail: varchar("actor_email", { length: 255 }),
+  targetRole: roleEnum("target_role").notNull(),
+  actorRole: roleEnum("actor_role"),
+  source: varchar("source", { length: 10 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (t) => [
+  index("admin_totp_reset_audit_target_created_idx").on(t.targetUserId, t.createdAt),
+  index("admin_totp_reset_audit_expires_at_idx").on(t.expiresAt),
+  check(
+    "admin_totp_reset_audit_target_role_check",
+    sql`${t.targetRole}::text IN ('super_admin', 'super_admin_editor', 'super_admin_lector', 'university_admin')`,
+  ),
+  check(
+    "admin_totp_reset_audit_source_check",
+    sql`(${t.source} = 'admin' AND ${t.actorRole}::text = 'super_admin' AND ${t.actorEmail} IS NOT NULL AND ${t.targetRole}::text <> 'super_admin') OR (${t.source} = 'script' AND ${t.actorRole} IS NULL AND ${t.actorUserId} IS NULL AND ${t.actorEmail} IS NULL AND ${t.targetRole}::text = 'super_admin')`,
+  ),
+]).enableRLS();
+
 export const verificationTokens = pgTable("verification_tokens", {
   identifier: varchar("identifier", { length: 255 }).notNull(),
   token: varchar("token", { length: 500 }).notNull(),

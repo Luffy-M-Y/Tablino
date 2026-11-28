@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { errorClass, inputClass, labelClass, primaryButtonClass, secondaryButtonClass } from "@/components/auth-ui";
+import { PendingLabel } from "@/components/pending-label";
 import { RecoveryCodesPanel } from "@/components/recovery-codes-panel";
 import { startLogin2faEnrollmentAction, verifyLogin2faAction, type Login2faState } from "./actions";
 
@@ -18,6 +19,7 @@ export function TwoFactorForm({ view }: { view: TwoFactorView | null }) {
   const [verifyState, verifyAction, verifying] = useActionState(verifyLogin2faAction, initialState);
   const [code, setCode] = useState("");
   const [recoveryInput, setRecoveryInput] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const codeInputRef = useRef<HTMLInputElement>(null);
   // Code refusé : il reste affiché, sélectionné ; une frappe le remplace (comme /verify).
   useEffect(() => {
@@ -29,8 +31,19 @@ export function TwoFactorForm({ view }: { view: TwoFactorView | null }) {
   if (verifyState.recoveryCodes) {
     return (
       <RecoveryCodesPanel codes={verifyState.recoveryCodes} buttonClassName={secondaryButtonClass}>
-        <button type="button" onClick={() => window.location.assign("/")} className={primaryButtonClass}>
-          J&apos;ai conserv&eacute; mes codes, continuer
+        <button
+          type="button"
+          aria-busy={leaving}
+          disabled={leaving}
+          onClick={() => {
+            setLeaving(true);
+            window.location.assign("/");
+          }}
+          className={primaryButtonClass}
+        >
+          <PendingLabel pending={leaving} pendingText="Ouverture de l’accueil…">
+            J&apos;ai conserv&eacute; mes codes, continuer
+          </PendingLabel>
         </button>
       </RecoveryCodesPanel>
     );
