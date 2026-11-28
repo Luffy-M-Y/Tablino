@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { RefusalPage } from "@/components/refusal-page";
 import { getAdminHostContext } from "@/lib/admin-host-context";
 import {
   getCurrentUniversityAdminAccount,
@@ -26,33 +26,20 @@ export default async function ForbiddenPage() {
     : null;
 
   return (
-    <main className="mx-auto min-h-screen max-w-lg px-4 py-10 sm:px-6 sm:py-16">
-      <section className="rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-white p-6 shadow-[var(--shadow-subtle)] sm:p-8">
-        <h1 className="mb-4 text-2xl font-bold text-[color:var(--color-text)]">
-          Accès refusé
-        </h1>
-        <p className="mb-6 text-sm text-slate-700">
-          Vous n’êtes pas autorisé à accéder à cette page.
+    <RefusalPage title="Accès refusé" action={{ href: "/", label: "Retour à l’accueil" }}>
+      <p>Vous n’êtes pas autorisé à accéder à cette page.</p>
+      {universityLoginUrl !== null && (
+        <p>
+          Votre espace d’administration se trouve sur l’adresse de votre université :{" "}
+          <a
+            href={universityLoginUrl}
+            className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400"
+          >
+            se connecter sur cette adresse
+          </a>
+          .
         </p>
-        {universityLoginUrl !== null && (
-          <p className="mb-6 text-sm text-slate-700">
-            Votre espace d’administration se trouve sur l’adresse de votre université :{" "}
-            <a
-              href={universityLoginUrl}
-              className="font-semibold text-[color:var(--color-university-primary)] underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-university-primary)]"
-            >
-              se connecter sur cette adresse
-            </a>
-            .
-          </p>
-        )}
-        <Link
-          href="/"
-          className="font-semibold text-[color:var(--color-university-primary)] underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-university-primary)]"
-        >
-          Retour à l’accueil
-        </Link>
-      </section>
-    </main>
+      )}
+    </RefusalPage>
   );
 }

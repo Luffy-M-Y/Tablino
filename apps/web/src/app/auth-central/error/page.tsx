@@ -6,7 +6,7 @@ import { db, schema, eq } from "@tablino/db";
 import { AUTH_TRANSACTION_COOKIE_NAME } from "@/lib/auth-central-start.mjs";
 import { verifyAuthTransaction } from "@/lib/auth-transaction.mjs";
 import { resolveErrorRedirect } from "@/lib/auth-central-error-decision.mjs";
-import { AuthShell, authCardClass, mutedClass } from "@/components/ui/kit";
+import { RefusalPage } from "@/components/refusal-page";
 
 export default async function AuthCentralErrorPage() {
   const cookieStore = await cookies();
@@ -49,12 +49,8 @@ export default async function AuthCentralErrorPage() {
   }
 
   return (
-    <AuthShell title="Erreur de connexion">
-      <div className={authCardClass}>
-        <p className={`text-sm ${mutedClass}`}>
-          La connexion a &eacute;chou&eacute;. R&eacute;essayez depuis votre universit&eacute;.
-        </p>
-      </div>
-    </AuthShell>
+    <RefusalPage kicker="Accès refusé" title="Erreur de connexion">
+      <p>La connexion a &eacute;chou&eacute;. R&eacute;essayez depuis votre universit&eacute;.</p>
+    </RefusalPage>
   );
 }
