@@ -8,6 +8,7 @@ import {
 
 const KEY = "cle";
 const NOW = 1_798_000_000_000;
+const CODES = Array.from({ length: 10 }, (_, index) => `CODE-${index}`);
 
 function makeStartDeps(overrides = {}) {
   const calls = { verify: [], start: [] };
@@ -35,6 +36,8 @@ function makeConfirmDeps(overrides = {}) {
       calls.verify.push(input);
       return input.code === "654321" ? { ok: true, step: 77 } : { ok: false };
     },
+    generateRecoveryCodes: () => CODES,
+    hashRecoveryCode: (code) => `h(${code})`,
     confirmPhoneChange: async (input) => { calls.confirm.push(input); return { ok: true }; },
     ...overrides,
   };
@@ -80,11 +83,19 @@ test("téléphone, étape 1 : refus de la base", async () => {
 
 // ─── Étape 2 : nouveau code ───────────────────────────────────────────────────
 
-test("téléphone, étape 2 : code du nouveau téléphone, secret remplacé, essais remis à zéro", async () => {
+test("téléphone, étape 2 : code du nouveau téléphone, secret et codes de secours remplacés, essais remis à zéro", async () => {
   const { deps, calls } = makeConfirmDeps();
-  assert.deepEqual(await runAdminTotpPhoneChangeConfirm({ userId: "u1", code: " 654 321 ", nowMs: NOW, deps }), { ok: true });
+  assert.deepEqual(
+    await runAdminTotpPhoneChangeConfirm({ userId: "u1", code: " 654 321 ", nowMs: NOW, deps }),
+    { ok: true, recoveryCodes: CODES },
+  );
   assert.deepEqual(calls.verify, [{ secret: "NEWSECRET", code: "654321", nowMs: NOW, lastUsedStep: null }]);
-  assert.deepEqual(calls.confirm, [{ userId: "u1", pendingSecretEncrypted: "v1:new", step: 77 }]);
+  assert.deepEqual(calls.confirm, [{
+    userId: "u1",
+    pendingSecretEncrypted: "v1:new",
+    step: 77,
+    recoveryCodeHashes: CODES.map((code) => `h(${code})`),
+  }]);
   assert.equal(calls.resets, 1);
   assert.equal(calls.failures, 0);
 });
@@ -120,6 +131,13 @@ test("téléphone, étape 2 : code faux compté comme échec, rien n'est remplac
   const { deps, calls } = makeConfirmDeps();
   assert.deepEqual(await runAdminTotpPhoneChangeConfirm({ userId: "u1", code: "000000", nowMs: NOW, deps }), { ok: false, reason: "invalid_new_code" });
   assert.equal(calls.failures, 1);
+  assert.equal(calls.confirm.length, 0);
+  assert.equal(calls.resets, 0);
+});
+
+test("téléphone, étape 2 : hachage des codes de secours impossible, rien n'est remplacé", async () => {
+  const { deps, calls } = makeConfirmDeps({ hashRecoveryCode: () => null });
+  assert.deepEqual(await runAdminTotpPhoneChangeConfirm({ userId: "u1", code: "654321", nowMs: NOW, deps }), { ok: false, reason: "misconfigured" });
   assert.equal(calls.confirm.length, 0);
   assert.equal(calls.resets, 0);
 });

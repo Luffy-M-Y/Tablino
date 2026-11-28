@@ -38,9 +38,10 @@ export async function runAdminTotpPhoneChangeStart({ userId, code, nowMs, deps }
 }
 
 /**
- * Étape 2 : un code du nouveau téléphone confirme le changement (le secret en attente devient actif).
+ * Étape 2 : un code du nouveau téléphone confirme le changement (le secret en attente devient actif)
+ * et 10 nouveaux codes de secours remplacent les anciens, renvoyés une seule fois.
  * @param {{ userId: string, code: unknown, nowMs: number, deps: import("./admin-totp-phone-change.d.mts").PhoneChangeConfirmDeps }} input
- * @returns {Promise<{ ok: true } | { ok: false, reason: string }>}
+ * @returns {Promise<{ ok: true, recoveryCodes: string[] } | { ok: false, reason: string }>}
  */
 export async function runAdminTotpPhoneChangeConfirm({ userId, code, nowMs, deps }) {
   const cleanCode = normalizeAdmin2faCode(code);
@@ -65,13 +66,18 @@ export async function runAdminTotpPhoneChangeConfirm({ userId, code, nowMs, deps
     return { ok: false, reason: "invalid_new_code" };
   }
 
+  const recoveryCodes = deps.generateRecoveryCodes();
+  const recoveryCodeHashes = recoveryCodes.map((recoveryCode) => deps.hashRecoveryCode(recoveryCode));
+  if (recoveryCodeHashes.some((hash) => hash === null)) return { ok: false, reason: "misconfigured" };
+
   const confirmed = await deps.confirmPhoneChange({
     userId,
     pendingSecretEncrypted: state.pendingSecretEncrypted,
     step: verification.step,
+    recoveryCodeHashes: /** @type {string[]} */ (recoveryCodeHashes),
   });
   if (!confirmed.ok) return { ok: false, reason: confirmed.reason === "not_pending" ? "no_phone_change" : "not_authorized" };
 
   await deps.resetAttempts(userId);
-  return { ok: true };
+  return { ok: true, recoveryCodes };
 }

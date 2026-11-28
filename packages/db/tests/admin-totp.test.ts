@@ -679,10 +679,13 @@ test("startAdminTotpPhoneChange enregistre le secret en attente d'une 2FA active
 test("confirmAdminTotpPhoneChange : entrée invalide sans transaction, compte refusé sans écrire", async () => {
   const empty = createMemoryDatabase();
   for (const input of [
-    { userId: "", pendingSecretEncrypted: "v1:new", step: 1 },
-    { userId: "user-1", pendingSecretEncrypted: "", step: 1 },
-    { userId: "user-1", pendingSecretEncrypted: "v1:new", step: -1 },
-    { userId: "user-1", pendingSecretEncrypted: "v1:new", step: 1.5 },
+    { userId: "", pendingSecretEncrypted: "v1:new", step: 1, recoveryCodeHashes: HASHES },
+    { userId: "user-1", pendingSecretEncrypted: "", step: 1, recoveryCodeHashes: HASHES },
+    { userId: "user-1", pendingSecretEncrypted: "v1:new", step: -1, recoveryCodeHashes: HASHES },
+    { userId: "user-1", pendingSecretEncrypted: "v1:new", step: 1.5, recoveryCodeHashes: HASHES },
+    { userId: "user-1", pendingSecretEncrypted: "v1:new", step: 1, recoveryCodeHashes: HASHES.slice(1) },
+    { userId: "user-1", pendingSecretEncrypted: "v1:new", step: 1, recoveryCodeHashes: [...HASHES.slice(1), HASHES[1]] },
+    { userId: "user-1", pendingSecretEncrypted: "v1:new", step: 1 } as never,
     null as never,
   ]) {
     assert.deepEqual(await confirmAdminTotpPhoneChange(input, empty.database, NOW), { ok: false, reason: "invalid_input" });
@@ -691,21 +694,35 @@ test("confirmAdminTotpPhoneChange : entrée invalide sans transaction, compte re
   for (const userRows of refusedUsers) {
     const fake = createMemoryDatabase({ selectedRows: [userRows] });
     assert.deepEqual(
-      await confirmAdminTotpPhoneChange({ userId: "user-1", pendingSecretEncrypted: "v1:new", step: 9 }, fake.database, NOW),
+      await confirmAdminTotpPhoneChange({ userId: "user-1", pendingSecretEncrypted: "v1:new", step: 9, recoveryCodeHashes: HASHES }, fake.database, NOW),
       { ok: false, reason: "not_authorized" },
     );
     assert.equal(fake.writes.length, 0);
   }
 });
 
-test("confirmAdminTotpPhoneChange remplace le secret actif par le secret en attente et mémorise le pas", async () => {
+test("confirmAdminTotpPhoneChange remplace le secret actif, mémorise le pas et remplace les codes de secours", async () => {
   const fake = createMemoryDatabase({ selectedRows: [[activeAdmin]], writeResults: [[{ userId: "user-1" }]] });
   assert.deepEqual(
-    await confirmAdminTotpPhoneChange({ userId: "user-1", pendingSecretEncrypted: "v1:new", step: 59_000_001 }, fake.database, NOW),
+    await confirmAdminTotpPhoneChange(
+      { userId: "user-1", pendingSecretEncrypted: "v1:new", step: 59_000_001, recoveryCodeHashes: HASHES },
+      fake.database,
+      NOW,
+    ),
     { ok: true },
   );
   assert.equal(fake.selects[0].lock, "update");
-  assert.equal(fake.writes.length, 1);
+  assert.equal(fake.transactionCount, 1);
+  assert.deepEqual(fake.writes.map((write) => [write.kind, write.table]), [
+    ["update", schema.adminTotp],
+    ["delete", schema.adminTotpRecoveryCodes],
+    ["insert", schema.adminTotpRecoveryCodes],
+  ]);
+  assert.ok(fake.writes[1].condition, "suppression limitée à l'utilisateur");
+  assert.deepEqual(
+    fake.writes[2].values,
+    HASHES.map((codeHash) => ({ userId: "user-1", codeHash, usedAt: null, createdAt: NOW })),
+  );
   assert.deepEqual(fake.writes[0].values, {
     secretEncrypted: "v1:new",
     pendingSecretEncrypted: null,
@@ -715,9 +732,10 @@ test("confirmAdminTotpPhoneChange remplace le secret actif par le secret en atte
   assert.ok(fake.writes[0].condition, "condition (utilisateur, même secret en attente, 2FA active) obligatoire");
   const stale = createMemoryDatabase({ selectedRows: [[activeAdmin]], writeResults: [[]] });
   assert.deepEqual(
-    await confirmAdminTotpPhoneChange({ userId: "user-1", pendingSecretEncrypted: "v1:old", step: 1 }, stale.database, NOW),
+    await confirmAdminTotpPhoneChange({ userId: "user-1", pendingSecretEncrypted: "v1:old", step: 1, recoveryCodeHashes: HASHES }, stale.database, NOW),
     { ok: false, reason: "not_pending" },
   );
+  assert.equal(stale.writes.length, 1, "aucun code de secours écrit si le changement n'est plus en attente");
 });
 
 test("cancelAdminTotpPhoneChange efface seulement le secret en attente", async () => {

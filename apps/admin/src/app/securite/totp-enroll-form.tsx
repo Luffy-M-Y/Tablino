@@ -78,6 +78,7 @@ function PhoneChangeCard({ pending }: { pending: boolean }) {
   const [cancelState, cancelAction, cancelling] = useActionState(cancelTotpPhoneChangeAction, initialState);
   const [oldCode, setOldCode] = useState("");
   const [newCode, setNewCode] = useState("");
+  const [hiddenCodes, setHiddenCodes] = useState<string[] | null>(null);
   const oldInputRef = useRef<HTMLInputElement>(null);
   const newInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -89,6 +90,8 @@ function PhoneChangeCard({ pending }: { pending: boolean }) {
   const busy = starting || confirming || cancelling;
   // Le QR code du nouveau secret vient seulement de la réponse de l'action (jamais relu depuis la base).
   const qr = pending ? startState.qr ?? null : null;
+  // Nouveaux codes de secours du changement confirmé : affichés une seule fois.
+  const newRecoveryCodes = !pending && confirmState.recoveryCodes !== hiddenCodes ? confirmState.recoveryCodes ?? null : null;
 
   const cancelForm = (
     <form
@@ -113,13 +116,30 @@ function PhoneChangeCard({ pending }: { pending: boolean }) {
           <h2 className="text-lg font-semibold">Changer de téléphone</h2>
           <p className="text-sm text-[color:var(--color-muted-foreground)]">
             {!pending
-              ? "Prouvez d’abord que c’est vous avec un code de l’ancien téléphone ou un code de secours. Vos codes de secours restent valables."
+              ? "Prouvez d’abord que c’est vous avec un code de l’ancien téléphone ou un code de secours. À la confirmation, de nouveaux codes de secours remplaceront les anciens."
               : "L’ancien téléphone reste valable tant que le nouveau n’est pas confirmé."}
           </p>
         </div>
       </div>
 
-      {!pending ? (
+      {newRecoveryCodes !== null ? (
+        <div className="space-y-4">
+          <Message state={confirmState} />
+          <RecoveryCodesPanel codes={newRecoveryCodes} buttonClassName={adminSecondaryButtonClass}>
+            <button
+              type="button"
+              onClick={() => {
+                setHiddenCodes(newRecoveryCodes);
+                setOldCode("");
+              }}
+              className={`gap-2 ${adminPrimaryButtonClass}`}
+            >
+              <CheckCircle2 size={16} aria-hidden="true" />
+              J’ai conservé mes codes
+            </button>
+          </RecoveryCodesPanel>
+        </div>
+      ) : !pending ? (
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -145,7 +165,7 @@ function PhoneChangeCard({ pending }: { pending: boolean }) {
             required
             value={oldCode}
             onChange={(event) => setOldCode(cleanStepUpCode(event.target.value))}
-            className={`${adminFieldClass} max-w-64 font-mono tracking-widest`}
+            className={`${adminFieldClass} block max-w-64 font-mono tracking-widest`}
           />
           <button type="submit" disabled={busy || !isStepUpCode(oldCode)} className={`gap-2 ${adminPrimaryButtonClass}`}>
             <Smartphone size={16} aria-hidden="true" />
@@ -194,7 +214,7 @@ function PhoneChangeCard({ pending }: { pending: boolean }) {
               required
               value={newCode}
               onChange={(event) => setNewCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
-              className={`${adminFieldClass} max-w-48 font-mono tracking-widest`}
+              className={`${adminFieldClass} block max-w-48 font-mono tracking-widest`}
             />
             <button type="submit" disabled={busy || newCode.length !== 6} className={`gap-2 ${adminPrimaryButtonClass}`}>
               <ShieldCheck size={16} aria-hidden="true" />
@@ -291,7 +311,7 @@ export function TotpEnrollForm({ view }: { view: TotpEnrollView }) {
                 required
                 value={stepUpCode}
                 onChange={(event) => setStepUpCode(cleanStepUpCode(event.target.value))}
-                className={`${adminFieldClass} max-w-64 font-mono tracking-widest`}
+                className={`${adminFieldClass} block max-w-64 font-mono tracking-widest`}
               />
               <button type="submit" disabled={regenerating || !stepUpReady} className={`gap-2 ${adminPrimaryButtonClass}`}>
                 <KeyRound size={16} aria-hidden="true" />
@@ -370,7 +390,7 @@ export function TotpEnrollForm({ view }: { view: TotpEnrollView }) {
           required
           value={code}
           onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
-          className={`${adminFieldClass} max-w-48 font-mono tracking-widest`}
+          className={`${adminFieldClass} block max-w-48 font-mono tracking-widest`}
         />
         <button type="submit" disabled={busy || code.length !== 6} className={`gap-2 ${adminPrimaryButtonClass}`}>
           <ShieldCheck size={16} aria-hidden="true" />

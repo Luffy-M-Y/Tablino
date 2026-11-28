@@ -229,6 +229,8 @@ export async function confirmTotpPhoneChangeAction(
       getPhoneChange: (id) => getAdminTotpPhoneChange({ userId: id }),
       decrypt: decryptTotpSecret,
       verifyCode: verifyTotpCode,
+      generateRecoveryCodes: () => generateRecoveryCodes(),
+      hashRecoveryCode,
       confirmPhoneChange: confirmAdminTotpPhoneChange,
     },
   });
@@ -237,7 +239,11 @@ export async function confirmTotpPhoneChangeAction(
     return { status: "error", message: getAdminTotpPhoneChangeMessage(result.reason) };
   }
   revalidatePath("/securite");
-  return { status: "success", message: "Nouveau téléphone enregistré. L’ancien ne donne plus de code valable." };
+  return {
+    status: "success",
+    message: "Nouveau téléphone enregistré. L’ancien ne donne plus de code valable. Vos anciens codes de secours sont annulés.",
+    recoveryCodes: result.recoveryCodes,
+  };
 }
 
 /** Abandon du changement de téléphone : l'ancien téléphone reste valable. */

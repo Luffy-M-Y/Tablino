@@ -439,17 +439,25 @@ export type ConfirmAdminTotpPhoneChangeResult =
 
 /**
  * Termine le changement après vérification d'un code du nouveau téléphone par l'appelant :
- * le secret en attente devient le secret actif, le pas utilisé est mémorisé (anti-rejeu).
+ * le secret en attente devient le secret actif, le pas utilisé est mémorisé (anti-rejeu),
+ * et 10 nouveaux codes de secours remplacent les anciens dans la même transaction.
  */
 export async function confirmAdminTotpPhoneChange(
-  input: { userId: string; pendingSecretEncrypted: string; step: number },
+  input: { userId: string; pendingSecretEncrypted: string; step: number; recoveryCodeHashes: string[] },
   database?: AdminTotpDatabase,
   now = new Date(),
 ): Promise<ConfirmAdminTotpPhoneChangeResult> {
   const userId = readId(input?.userId);
   const pendingSecretEncrypted = readId(input?.pendingSecretEncrypted);
   const step = input?.step;
-  if (userId === null || pendingSecretEncrypted === null || !Number.isSafeInteger(step) || step < 0) {
+  const recoveryCodeHashes = readRecoveryCodeHashes(input?.recoveryCodeHashes);
+  if (
+    userId === null
+    || pendingSecretEncrypted === null
+    || !Number.isSafeInteger(step)
+    || step < 0
+    || recoveryCodeHashes === null
+  ) {
     return { ok: false, reason: "invalid_input" };
   }
 
@@ -472,6 +480,7 @@ export async function confirmAdminTotpPhoneChange(
       ))
       .returning({ userId: schema.adminTotp.userId });
     if (updated.length === 0) return { ok: false, reason: "not_pending" };
+    await writeRecoveryCodes(tx, userId, recoveryCodeHashes, now);
     return { ok: true };
   });
 }

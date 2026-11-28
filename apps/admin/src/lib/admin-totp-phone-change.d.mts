@@ -27,7 +27,14 @@ export type PhoneChangeConfirmDeps<Key = unknown> = {
   decrypt: (secretEncrypted: string, key: Key) => string | null;
   verifyCode: (input: { secret: string; code: string; nowMs: number; lastUsedStep: number | null }) =>
     { ok: true; step: number } | { ok: false };
-  confirmPhoneChange: (input: { userId: string; pendingSecretEncrypted: string; step: number }) => WriteResult;
+  generateRecoveryCodes: () => string[];
+  hashRecoveryCode: (code: string) => string | null;
+  confirmPhoneChange: (input: {
+    userId: string;
+    pendingSecretEncrypted: string;
+    step: number;
+    recoveryCodeHashes: string[];
+  }) => WriteResult;
 };
 
 export function getAdminTotpPhoneChangeMessage(reason: PhoneChangeFailureReason): string;
@@ -42,4 +49,4 @@ export function runAdminTotpPhoneChangeConfirm<Key>(input: {
   code: unknown;
   nowMs: number;
   deps: PhoneChangeConfirmDeps<Key>;
-}): Promise<{ ok: true } | { ok: false; reason: PhoneChangeFailureReason }>;
+}): Promise<{ ok: true; recoveryCodes: string[] } | { ok: false; reason: PhoneChangeFailureReason }>;
