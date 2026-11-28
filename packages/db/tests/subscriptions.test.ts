@@ -124,7 +124,7 @@ function paymentInput(overrides: Record<string, unknown> = {}) {
     plan: "premium_pro",
     provider: "provider-a",
     transactionId: "transaction-a",
-    amountXof: 1000,
+    amountXof: 999,
     ...overrides,
   };
 }
@@ -267,7 +267,7 @@ test("recordVerifiedPayment records a paid plan and splits the amount", async ()
     duplicate: false,
     periodStart: now,
     periodEnd: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
-    universityAmount: 300,
+    universityAmount: 299,
     platformAmount: 700,
   });
   assert.equal(fake.inserts.length, 1);
@@ -277,7 +277,7 @@ test("recordVerifiedPayment records a paid plan and splits the amount", async ()
     userId: "student-a",
     provider: "provider-a",
     transactionId: "transaction-a",
-    amount: 1000,
+    amount: 999,
     status: "paid",
     periodStart: now,
     periodEnd: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
@@ -285,7 +285,7 @@ test("recordVerifiedPayment records a paid plan and splits the amount", async ()
     plan: "premium_pro",
     universityId: "university-a",
     shareBps: 3000,
-    universityAmount: 300,
+    universityAmount: 299,
     platformAmount: 700,
   });
   assert.equal(fake.updates.length, 1);
@@ -372,7 +372,7 @@ test("recordVerifiedPayment supports a zero university share", async () => {
   assert.equal(result.ok, true);
   if (!result.ok || result.duplicate) return;
   assert.equal(result.universityAmount, 0);
-  assert.equal(result.platformAmount, 1000);
+  assert.equal(result.platformAmount, 999);
 });
 
 test("recordVerifiedPayment accepts a matching duplicate without updating the user", async () => {
@@ -380,7 +380,7 @@ test("recordVerifiedPayment accepts a matching duplicate without updating the us
     [
       [studentRow()],
       [{ revenueShareBps: 3000 }],
-      [{ userId: "student-a", amount: 1000 }],
+      [{ userId: "student-a", amount: 999 }],
     ],
     [[]],
   );
@@ -397,7 +397,7 @@ test("recordVerifiedPayment rejects a conflicting transaction without updating t
     [
       [studentRow()],
       [{ revenueShareBps: 3000 }],
-      [{ userId: "student-b", amount: 1000 }],
+      [{ userId: "student-b", amount: 999 }],
     ],
     [[]],
   );
