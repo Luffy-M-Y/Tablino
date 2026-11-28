@@ -424,15 +424,20 @@ export type {
 
 export {
   confirmAdminTotpEnrollment,
+  consumeAdminTotpRecoveryCode,
+  countUnusedAdminTotpRecoveryCodes,
   getAdminTotpLoginState,
   getAdminTotpState,
   recordAdminTotpLogin,
+  replaceAdminTotpRecoveryCodes,
   startAdminTotpEnrollment,
 } from "./admin-totp";
 export type {
   AdminTotpLoginState,
   AdminTotpState,
   ConfirmAdminTotpEnrollmentResult,
+  ConsumeAdminTotpRecoveryCodeResult,
   RecordAdminTotpLoginResult,
+  ReplaceAdminTotpRecoveryCodesResult,
   StartAdminTotpEnrollmentResult,
 } from "./admin-totp";

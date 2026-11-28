@@ -27,8 +27,18 @@ export type Admin2faVerificationDeps<Key = unknown> = {
   decrypt: (secretEncrypted: string, key: Key) => string | null;
   verifyCode: (input: { secret: string; code: string; nowMs: number; lastUsedStep: number | null }) =>
     { ok: true; step: number } | { ok: false };
-  confirmEnrollment: (input: StepInput) => Promise<{ ok: true } | { ok: false; reason: string }>;
+  confirmEnrollment: (input: StepInput & { recoveryCodeHashes: string[] }) =>
+    Promise<{ ok: true } | { ok: false; reason: string }>;
   recordLogin: (input: StepInput) => Promise<{ ok: true } | { ok: false; reason: string }>;
+  generateRecoveryCodes: () => string[];
+  hashRecoveryCode: (code: string) => string | null;
+  consumeRecoveryCode: (input: { userId: string; codeHash: string }) =>
+    Promise<{ ok: true } | { ok: false; reason: string }>;
+};
+
+export type Admin2faRegenerationDeps<Key = unknown> = Admin2faVerificationDeps<Key> & {
+  replaceRecoveryCodes: (input: { userId: string; codeHashes: string[] }) =>
+    Promise<{ ok: true } | { ok: false; reason: string }>;
 };
 
 export type Admin2faEnrollmentDeps<Key = unknown> = {
@@ -46,7 +56,14 @@ export function runAdmin2faVerification<Key>(input: {
   code: unknown;
   nowMs: number;
   deps: Admin2faVerificationDeps<Key>;
-}): Promise<{ ok: true } | { ok: false; reason: Admin2faFailureReason }>;
+  allowEnrollment?: boolean;
+}): Promise<{ ok: true; recoveryCodes: string[] | null } | { ok: false; reason: Admin2faFailureReason }>;
+export function runAdmin2faRecoveryCodesRegeneration<Key>(input: {
+  userId: string | null;
+  code: unknown;
+  nowMs: number;
+  deps: Admin2faRegenerationDeps<Key>;
+}): Promise<{ ok: true; recoveryCodes: string[] } | { ok: false; reason: Admin2faFailureReason }>;
 export function runAdmin2faEnrollmentStart<Key>(input: {
   userId: string | null;
   deps: Admin2faEnrollmentDeps<Key>;

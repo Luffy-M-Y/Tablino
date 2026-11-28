@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { errorClass, inputClass, labelClass, primaryButtonClass, secondaryButtonClass } from "@/components/auth-ui";
+import { RecoveryCodesPanel } from "@/components/recovery-codes-panel";
 import { startLogin2faEnrollmentAction, verifyLogin2faAction, type Login2faState } from "./actions";
 
 export type TwoFactorView =
@@ -11,16 +13,44 @@ export type TwoFactorView =
 
 const initialState: Login2faState = { message: null };
 
-export function TwoFactorForm({ view }: { view: TwoFactorView }) {
+export function TwoFactorForm({ view }: { view: TwoFactorView | null }) {
   const [startState, startAction, starting] = useActionState(startLogin2faEnrollmentAction, initialState);
   const [verifyState, verifyAction, verifying] = useActionState(verifyLogin2faAction, initialState);
   const [code, setCode] = useState("");
+  const [recoveryInput, setRecoveryInput] = useState(false);
   const codeInputRef = useRef<HTMLInputElement>(null);
   // Code refusé : il reste affiché, sélectionné ; une frappe le remplace (comme /verify).
   useEffect(() => {
     if (verifyState.message !== null) codeInputRef.current?.select();
   }, [verifyState]);
   const busy = starting || verifying;
+
+  // Activation terminée, session ouverte : les codes de secours s'affichent avant l'accueil.
+  if (verifyState.recoveryCodes) {
+    return (
+      <RecoveryCodesPanel codes={verifyState.recoveryCodes} buttonClassName={secondaryButtonClass}>
+        <button type="button" onClick={() => window.location.assign("/")} className={primaryButtonClass}>
+          J&apos;ai conserv&eacute; mes codes, continuer
+        </button>
+      </RecoveryCodesPanel>
+    );
+  }
+
+  if (view === null) {
+    return (
+      <div className="space-y-4">
+        <p className="text-sm text-[color:var(--color-muted-foreground)]">
+          &Eacute;tape expir&eacute;e (5 minutes). Reconnectez-vous.
+        </p>
+        <Link href="/login" className={secondaryButtonClass}>
+          Retour &agrave; la connexion
+        </Link>
+      </div>
+    );
+  }
+
+  const recoveryMode = view.kind === "code" && recoveryInput;
+  const codeReady = recoveryMode ? code.replace(/-/g, "").length === 16 : code.length === 6;
 
   if (view.kind === "enroll-start") {
     return (
@@ -69,7 +99,9 @@ export function TwoFactorForm({ view }: { view: TwoFactorView }) {
         </div>
       ) : (
         <p className="text-sm text-[color:var(--color-muted-foreground)]">
-          Saisissez le code &agrave; 6 chiffres affich&eacute; par votre application d&apos;authentification.
+          {recoveryMode
+            ? "Sans votre téléphone, saisissez un de vos codes de secours. Chaque code ne sert qu’une fois."
+            : "Saisissez le code à 6 chiffres affiché par votre application d’authentification."}
         </p>
       )}
 
@@ -81,27 +113,64 @@ export function TwoFactorForm({ view }: { view: TwoFactorView }) {
         }}
         className="space-y-3"
       >
-        <label htmlFor="totp-code" className={labelClass}>Code &agrave; 6 chiffres</label>
-        <input
-          id="totp-code"
-          name="code"
-          ref={codeInputRef}
-          type="text"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9]{6}"
-          maxLength={6}
-          required
-          autoFocus
-          value={code}
-          onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
-          className={`${inputClass} text-center font-mono tracking-widest`}
-        />
-        <button type="submit" disabled={busy || code.length !== 6} className={primaryButtonClass}>
+        <label htmlFor="totp-code" className={labelClass}>
+          {recoveryMode ? "Code de secours" : "Code à 6 chiffres"}
+        </label>
+        {recoveryMode ? (
+          <input
+            key="recovery"
+            id="totp-code"
+            name="code"
+            ref={codeInputRef}
+            type="text"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            maxLength={19}
+            required
+            autoFocus
+            placeholder="XXXX-XXXX-XXXX-XXXX"
+            value={code}
+            onChange={(event) => setCode(event.target.value.toUpperCase().replace(/[^A-Z2-7-]/g, "").slice(0, 19))}
+            className={`${inputClass} text-center font-mono tracking-widest`}
+          />
+        ) : (
+          <input
+            key="totp"
+            id="totp-code"
+            name="code"
+            ref={codeInputRef}
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9]{6}"
+            maxLength={6}
+            required
+            autoFocus
+            value={code}
+            onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
+            className={`${inputClass} text-center font-mono tracking-widest`}
+          />
+        )}
+        <button type="submit" disabled={busy || !codeReady} className={primaryButtonClass}>
           {verifying ? "Vérification…" : view.kind === "enroll" ? "Activer et se connecter" : "Se connecter"}
         </button>
         {verifyState.message ? <p role="alert" className={errorClass}>{verifyState.message}</p> : null}
       </form>
+
+      {view.kind === "code" ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setCode("");
+            setRecoveryInput(!recoveryInput);
+          }}
+          className={secondaryButtonClass}
+        >
+          {recoveryInput ? "Utiliser l’application d’authentification" : "Utiliser un code de secours"}
+        </button>
+      ) : null}
 
       {view.kind === "enroll" ? (
         <form

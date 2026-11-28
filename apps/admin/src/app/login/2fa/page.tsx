@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import {
   buildTotpUri,
@@ -8,7 +7,7 @@ import {
   verifyAdmin2faPendingToken,
 } from "@tablino/auth";
 import { getAdminTotpState } from "@tablino/db";
-import { AuthShell, authCardClass, secondaryButtonClass } from "@/components/auth-ui";
+import { AuthShell, authCardClass } from "@/components/auth-ui";
 import { buildQrSvgPath, formatTotpSecretForDisplay } from "@/lib/totp-qr.mjs";
 import { TwoFactorForm, type TwoFactorView } from "./two-factor-form";
 
@@ -42,18 +41,8 @@ export default async function AdminTwoFactorPage() {
   return (
     <AuthShell title="Double authentification">
       <section className={authCardClass}>
-        {view === null ? (
-          <div className="space-y-4">
-            <p className="text-sm text-[color:var(--color-muted-foreground)]">
-              &Eacute;tape expir&eacute;e (5 minutes). Reconnectez-vous.
-            </p>
-            <Link href="/login" className={secondaryButtonClass}>
-              Retour &agrave; la connexion
-            </Link>
-          </div>
-        ) : (
-          <TwoFactorForm view={view} />
-        )}
+        {/* Toujours monté : après l'activation, les codes de secours restent affichés au rendu suivant. */}
+        <TwoFactorForm view={view} />
       </section>
     </AuthShell>
   );

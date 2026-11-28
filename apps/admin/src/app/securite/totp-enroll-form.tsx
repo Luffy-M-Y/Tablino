@@ -9,13 +9,19 @@ import {
   adminPrimaryButtonClass,
   adminSecondaryButtonClass,
 } from "@/components/admin-ui";
-import { confirmTotpEnrollmentAction, startTotpEnrollmentAction, type TotpEnrollState } from "./actions";
+import { RecoveryCodesPanel } from "@/components/recovery-codes-panel";
+import {
+  confirmTotpEnrollmentAction,
+  regenerateRecoveryCodesAction,
+  startTotpEnrollmentAction,
+  type TotpEnrollState,
+} from "./actions";
 
 export type TotpEnrollView =
   | { kind: "none" }
   | { kind: "pending"; qrSize: number; qrPath: string; secret: string }
   | { kind: "unreadable" }
-  | { kind: "enabled" };
+  | { kind: "enabled"; unusedRecoveryCodes: number };
 
 const initialState: TotpEnrollState = { status: "idle", message: null };
 
@@ -34,27 +40,94 @@ function Message({ state }: { state: TotpEnrollState }) {
 export function TotpEnrollForm({ view }: { view: TotpEnrollView }) {
   const [startState, startAction, starting] = useActionState(startTotpEnrollmentAction, initialState);
   const [confirmState, confirmAction, confirming] = useActionState(confirmTotpEnrollmentAction, initialState);
+  const [regenerateState, regenerateAction, regenerating] = useActionState(regenerateRecoveryCodesAction, initialState);
   const [code, setCode] = useState("");
+  const [stepUpCode, setStepUpCode] = useState("");
+  const [hiddenCodes, setHiddenCodes] = useState<string[] | null>(null);
   const codeInputRef = useRef<HTMLInputElement>(null);
+  const regenerateInputRef = useRef<HTMLInputElement>(null);
   // Code refusé : il reste affiché, sélectionné ; une frappe le remplace (comme /verify).
   useEffect(() => {
     if (confirmState.status === "error") codeInputRef.current?.select();
   }, [confirmState]);
+  useEffect(() => {
+    if (regenerateState.status === "error") regenerateInputRef.current?.select();
+  }, [regenerateState]);
+  const stepUpReady = /^[0-9]{6}$/.test(stepUpCode) || stepUpCode.replace(/-/g, "").length === 16;
   const busy = starting || confirming;
 
   if (view.kind === "enabled") {
+    const shownCodes = regenerateState.recoveryCodes ?? confirmState.recoveryCodes ?? null;
     return (
-      <AdminCard className="space-y-3">
-        <div className="flex items-center gap-3">
-          <CheckCircle2 size={24} aria-hidden="true" className="shrink-0 text-green-800" />
-          <h2 className="text-lg font-semibold">Double authentification active</h2>
-        </div>
-        <p className="text-sm text-[color:var(--color-muted-foreground)]">
-          Votre compte est protégé par un code à 6 chiffres. Pour changer de téléphone, une remise à zéro de la double
-          authentification est nécessaire.
-        </p>
-        <Message state={confirmState} />
-      </AdminCard>
+      <div className="space-y-6">
+        <AdminCard className="space-y-3">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 size={24} aria-hidden="true" className="shrink-0 text-green-800" />
+            <h2 className="text-lg font-semibold">Double authentification active</h2>
+          </div>
+          <p className="text-sm text-[color:var(--color-muted-foreground)]">
+            Votre compte est protégé par un code à 6 chiffres. Pour changer de téléphone, une remise à zéro de la double
+            authentification est nécessaire.
+          </p>
+          <Message state={confirmState} />
+        </AdminCard>
+
+        {shownCodes !== null && shownCodes !== hiddenCodes ? (
+          <AdminCard>
+            <RecoveryCodesPanel codes={shownCodes} buttonClassName={adminSecondaryButtonClass}>
+              <button type="button" onClick={() => {
+                setHiddenCodes(shownCodes);
+                setStepUpCode("");
+              }} className={`gap-2 ${adminPrimaryButtonClass}`}>
+                <CheckCircle2 size={16} aria-hidden="true" />
+                J’ai conservé mes codes
+              </button>
+            </RecoveryCodesPanel>
+          </AdminCard>
+        ) : (
+          <AdminCard className="space-y-4">
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold">Codes de secours</h2>
+              <p className="text-sm text-[color:var(--color-muted-foreground)]">
+                {view.unusedRecoveryCodes === 0
+                  ? "Aucun code de secours utilisable. Créez-en de nouveaux pour garder un accès sans votre téléphone."
+                  : `Codes de secours restants : ${view.unusedRecoveryCodes} sur 10. Créer de nouveaux codes annule les anciens.`}
+              </p>
+            </div>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const formData = new FormData(event.currentTarget);
+                startTransition(() => regenerateAction(formData));
+              }}
+              className="space-y-3"
+            >
+              <label htmlFor="recovery-step-up" className={adminLabelClass}>
+                Code de l’application d’authentification ou code de secours
+              </label>
+              <input
+                id="recovery-step-up"
+                name="code"
+                ref={regenerateInputRef}
+                type="text"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={19}
+                required
+                value={stepUpCode}
+                onChange={(event) => setStepUpCode(event.target.value.toUpperCase().replace(/[^0-9A-Z-]/g, "").slice(0, 19))}
+                className={`${adminFieldClass} max-w-64 font-mono tracking-widest`}
+              />
+              <button type="submit" disabled={regenerating || !stepUpReady} className={`gap-2 ${adminPrimaryButtonClass}`}>
+                <KeyRound size={16} aria-hidden="true" />
+                {regenerating ? "Vérification…" : "Créer de nouveaux codes de secours"}
+              </button>
+              <Message state={regenerateState} />
+            </form>
+          </AdminCard>
+        )}
+      </div>
     );
   }
 
