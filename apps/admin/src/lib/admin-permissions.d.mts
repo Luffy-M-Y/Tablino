@@ -13,6 +13,7 @@ export type AdminPermission =
   | "files"
   | "drafts"
   | "admins"
+  | "totpReset"
   | "partnership";
 
 export type AdminPermissionRole =

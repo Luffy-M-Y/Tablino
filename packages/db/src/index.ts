@@ -441,3 +441,15 @@ export type {
   ReplaceAdminTotpRecoveryCodesResult,
   StartAdminTotpEnrollmentResult,
 } from "./admin-totp";
+export {
+  ADMIN_TOTP_RESET_AUDIT_RETENTION_MONTHS,
+  listAdminTotpResetTargets,
+  purgeExpiredAdminTotpResetAudit,
+  resetAdminTotp,
+} from "./admin-totp-reset";
+export type {
+  AdminTotpResetTargetRole,
+  AdminTotpResetTargetRow,
+  ResetAdminTotpFailureReason,
+  ResetAdminTotpResult,
+} from "./admin-totp-reset";
