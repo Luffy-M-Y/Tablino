@@ -1,6 +1,6 @@
 import { ShieldCheck } from "lucide-react";
 import { buildTotpUri, decryptTotpSecret, readTotpEncryptionKey } from "@tablino/auth";
-import { countUnusedAdminTotpRecoveryCodes, getAdminTotpState } from "@tablino/db";
+import { countUnusedAdminTotpRecoveryCodes, getAdminTotpPhoneChange, getAdminTotpState } from "@tablino/db";
 import { forbidden } from "next/navigation";
 import AdminPage from "@/components/admin-page";
 import { requireAdminPermission } from "@/lib/authorization";
@@ -14,7 +14,13 @@ export default async function AdminSecurityPage() {
 
   let view: TotpEnrollView;
   if (state.status === "enabled") {
-    view = { kind: "enabled", unusedRecoveryCodes: await countUnusedAdminTotpRecoveryCodes({ userId: user.id }) };
+    const phoneChange = await getAdminTotpPhoneChange({ userId: user.id });
+    if (!phoneChange.ok) forbidden();
+    view = {
+      kind: "enabled",
+      unusedRecoveryCodes: await countUnusedAdminTotpRecoveryCodes({ userId: user.id }),
+      phoneChangePending: phoneChange.pendingSecretEncrypted !== null,
+    };
   } else if (state.status === "none") {
     view = { kind: "none" };
   } else {

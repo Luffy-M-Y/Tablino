@@ -423,23 +423,31 @@ export type {
 } from "./admin-revocation-outbox";
 
 export {
+  cancelAdminTotpPhoneChange,
   confirmAdminTotpEnrollment,
+  confirmAdminTotpPhoneChange,
   consumeAdminTotpRecoveryCode,
   countUnusedAdminTotpRecoveryCodes,
   getAdminTotpLoginState,
+  getAdminTotpPhoneChange,
   getAdminTotpState,
   recordAdminTotpLogin,
   replaceAdminTotpRecoveryCodes,
   startAdminTotpEnrollment,
+  startAdminTotpPhoneChange,
 } from "./admin-totp";
 export type {
   AdminTotpLoginState,
+  AdminTotpPhoneChangeState,
+  CancelAdminTotpPhoneChangeResult,
   AdminTotpState,
   ConfirmAdminTotpEnrollmentResult,
+  ConfirmAdminTotpPhoneChangeResult,
   ConsumeAdminTotpRecoveryCodeResult,
   RecordAdminTotpLoginResult,
   ReplaceAdminTotpRecoveryCodesResult,
   StartAdminTotpEnrollmentResult,
+  StartAdminTotpPhoneChangeResult,
 } from "./admin-totp";
 export {
   ADMIN_TOTP_RESET_AUDIT_RETENTION_MONTHS,

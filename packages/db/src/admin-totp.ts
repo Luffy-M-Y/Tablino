@@ -364,3 +364,145 @@ export async function recordAdminTotpLogin(
     return { ok: true };
   });
 }
+
+// ─── Changement de téléphone ──────────────────────────────────────────────────
+
+export type AdminTotpPhoneChangeState =
+  | { ok: true; pendingSecretEncrypted: string | null }
+  | { ok: false; reason: "invalid_input" | "not_authorized" | "not_enabled" };
+
+/** Nouveau secret en attente d'un changement de téléphone (2FA active seulement). */
+export async function getAdminTotpPhoneChange(
+  input: { userId: string },
+  database?: AdminTotpDatabase,
+): Promise<AdminTotpPhoneChangeState> {
+  const userId = readId(input?.userId);
+  if (userId === null) return { ok: false, reason: "invalid_input" };
+
+  const db = await resolveDatabase(database);
+  const users = await db
+    .select({ role: schema.users.role, revokedAt: schema.users.revokedAt })
+    .from(schema.users)
+    .where(eq(schema.users.id, userId))
+    .limit(1);
+  if (!isActiveAdmin(users[0])) return { ok: false, reason: "not_authorized" };
+
+  const rows = await db
+    .select({ enabledAt: schema.adminTotp.enabledAt, pendingSecretEncrypted: schema.adminTotp.pendingSecretEncrypted })
+    .from(schema.adminTotp)
+    .where(eq(schema.adminTotp.userId, userId))
+    .limit(1);
+  const row = rows[0];
+  if (!row || row.enabledAt === null) return { ok: false, reason: "not_enabled" };
+  return { ok: true, pendingSecretEncrypted: row.pendingSecretEncrypted ?? null };
+}
+
+export type StartAdminTotpPhoneChangeResult =
+  | { ok: true }
+  | { ok: false; reason: "invalid_input" | "not_authorized" | "not_enabled" };
+
+/**
+ * Enregistre le nouveau secret en attente (remplace un changement non terminé).
+ * L'appelant a vérifié un code de l'ancien téléphone ou un code de secours juste avant.
+ */
+export async function startAdminTotpPhoneChange(
+  input: { userId: string; pendingSecretEncrypted: string },
+  database?: AdminTotpDatabase,
+  now = new Date(),
+): Promise<StartAdminTotpPhoneChangeResult> {
+  const userId = readId(input?.userId);
+  const pendingSecretEncrypted = readId(input?.pendingSecretEncrypted);
+  if (userId === null || pendingSecretEncrypted === null) return { ok: false, reason: "invalid_input" };
+
+  return (await resolveDatabase(database)).transaction(async (tx) => {
+    const users = await tx
+      .select({ role: schema.users.role, revokedAt: schema.users.revokedAt })
+      .from(schema.users)
+      .where(eq(schema.users.id, userId))
+      .for("update")
+      .limit(1);
+    if (!isActiveAdmin(users[0])) return { ok: false, reason: "not_authorized" };
+
+    const updated = await tx
+      .update(schema.adminTotp)
+      .set({ pendingSecretEncrypted, updatedAt: now })
+      .where(and(eq(schema.adminTotp.userId, userId), isNotNull(schema.adminTotp.enabledAt)))
+      .returning({ userId: schema.adminTotp.userId });
+    if (updated.length === 0) return { ok: false, reason: "not_enabled" };
+    return { ok: true };
+  });
+}
+
+export type ConfirmAdminTotpPhoneChangeResult =
+  | { ok: true }
+  | { ok: false; reason: "invalid_input" | "not_authorized" | "not_pending" };
+
+/**
+ * Termine le changement après vérification d'un code du nouveau téléphone par l'appelant :
+ * le secret en attente devient le secret actif, le pas utilisé est mémorisé (anti-rejeu).
+ */
+export async function confirmAdminTotpPhoneChange(
+  input: { userId: string; pendingSecretEncrypted: string; step: number },
+  database?: AdminTotpDatabase,
+  now = new Date(),
+): Promise<ConfirmAdminTotpPhoneChangeResult> {
+  const userId = readId(input?.userId);
+  const pendingSecretEncrypted = readId(input?.pendingSecretEncrypted);
+  const step = input?.step;
+  if (userId === null || pendingSecretEncrypted === null || !Number.isSafeInteger(step) || step < 0) {
+    return { ok: false, reason: "invalid_input" };
+  }
+
+  return (await resolveDatabase(database)).transaction(async (tx) => {
+    const users = await tx
+      .select({ role: schema.users.role, revokedAt: schema.users.revokedAt })
+      .from(schema.users)
+      .where(eq(schema.users.id, userId))
+      .for("update")
+      .limit(1);
+    if (!isActiveAdmin(users[0])) return { ok: false, reason: "not_authorized" };
+
+    const updated = await tx
+      .update(schema.adminTotp)
+      .set({ secretEncrypted: pendingSecretEncrypted, pendingSecretEncrypted: null, lastUsedStep: step, updatedAt: now })
+      .where(and(
+        eq(schema.adminTotp.userId, userId),
+        eq(schema.adminTotp.pendingSecretEncrypted, pendingSecretEncrypted),
+        isNotNull(schema.adminTotp.enabledAt),
+      ))
+      .returning({ userId: schema.adminTotp.userId });
+    if (updated.length === 0) return { ok: false, reason: "not_pending" };
+    return { ok: true };
+  });
+}
+
+export type CancelAdminTotpPhoneChangeResult =
+  | { ok: true }
+  | { ok: false; reason: "invalid_input" | "not_authorized" };
+
+/** Abandonne un changement de téléphone : le secret actif reste inchangé. */
+export async function cancelAdminTotpPhoneChange(
+  input: { userId: string },
+  database?: AdminTotpDatabase,
+  now = new Date(),
+): Promise<CancelAdminTotpPhoneChangeResult> {
+  const userId = readId(input?.userId);
+  if (userId === null) return { ok: false, reason: "invalid_input" };
+
+  return (await resolveDatabase(database)).transaction(async (tx) => {
+    const users = await tx
+      .select({ role: schema.users.role, revokedAt: schema.users.revokedAt })
+      .from(schema.users)
+      .where(eq(schema.users.id, userId))
+      .for("update")
+      .limit(1);
+    if (!isActiveAdmin(users[0])) return { ok: false, reason: "not_authorized" };
+
+    await tx
+      .update(schema.adminTotp)
+      .set({ pendingSecretEncrypted: null, updatedAt: now })
+      .where(eq(schema.adminTotp.userId, userId))
+      .returning({ userId: schema.adminTotp.userId });
+    return { ok: true };
+  });
+}
