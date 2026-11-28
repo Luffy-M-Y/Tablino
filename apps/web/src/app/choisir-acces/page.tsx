@@ -1,6 +1,7 @@
 export const instant = false;
 
 import type { CSSProperties } from "react";
+import { Check } from "lucide-react";
 import { PLAN_CONFIG, decideStudentAccess } from "@tablino/db";
 import { forbidden } from "next/navigation";
 import { describeAccessStatus, formatAccessDate } from "@/lib/access-status.mjs";
@@ -12,6 +13,15 @@ import { TrialForm } from "./trial-form";
 
 const PRO_PRICE_LABEL = `${new Intl.NumberFormat("fr-FR").format(PLAN_CONFIG.premium_pro.priceXof)} FCFA`;
 const PRO_DURATION_LABEL = `pour ${PLAN_CONFIG.premium_pro.durationDays} jours`;
+
+// Fonctionnalités de l'offre Pro (chacune correspond à une page existante du site étudiant).
+const PRO_FEATURES = [
+  "Tous les cours de votre université",
+  "Tous les devoirs de votre université",
+  "Recherche dans les cours et les devoirs",
+  "Téléchargement des fichiers",
+  "Paiement unique, sans renouvellement automatique",
+];
 
 // Retour de /paiement/retour (?paiement=...) : message affiché, aucune décision prise ici.
 const PAYMENT_MESSAGES = {
@@ -42,6 +52,8 @@ export default async function ChoisirAccesPage({
   const decision = decideStudentAccess(user, now);
   const status = describeAccessStatus(user, now);
   const trialUsed = user.trialEndsAt !== null;
+  // Même règle que startTrial (already_subscribed) : après un premier paiement Pro, l'essai disparaît.
+  const showTrial = user.currentPlan === null;
 
   if (decision === "revoked" || status.kind === "revoked") forbidden();
 
@@ -51,9 +63,6 @@ export default async function ChoisirAccesPage({
     const unit = status.daysLeft > 1 ? "jours restants" : "jour restant";
     statusTitle = "Essai gratuit";
     statusDetail = `Se termine le ${formatAccessDate(status.endsAt)} (${status.daysLeft} ${unit}).`;
-  } else if (status.kind === "pro") {
-    statusTitle = "Pro";
-    statusDetail = `Actif jusqu’au ${formatAccessDate(status.endsAt)}.`;
   } else if (status.kind === "expired") {
     statusDetail = `Votre accès a pris fin le ${formatAccessDate(status.endedAt)}. Choisissez une offre pour continuer.`;
   }
@@ -63,7 +72,7 @@ export default async function ChoisirAccesPage({
       <BackButton href="/" className="mb-6">
         Retour à l&rsquo;accueil
       </BackButton>
-      <h1 className="mb-8 text-2xl font-bold text-[color:var(--color-text)] sm:text-3xl">Mon acc&egrave;s</h1>
+      <h1 className="mb-6 text-center text-2xl font-bold text-[color:var(--color-text)] sm:text-3xl">Mon acc&egrave;s</h1>
 
       {paymentMessage !== null ? (
         <div
@@ -83,16 +92,20 @@ export default async function ChoisirAccesPage({
         </div>
       ) : null}
 
+      {/* Pro : le statut est déjà dans la carte Pro (« Offre active jusqu'au … »). */}
+      {status.kind !== "pro" ? (
       <section
         aria-labelledby="access-status-title"
-        className="mb-8 rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-white p-5"
+        className="mb-6 rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-white p-5"
       >
         <h2 id="access-status-title" className={`text-sm font-semibold ${mutedClass}`}>Statut actuel</h2>
         <p className="mt-1 text-xl font-bold text-[color:var(--color-text)]">{statusTitle}</p>
         <p className={`mt-1 text-sm ${mutedClass}`}>{statusDetail}</p>
       </section>
+      ) : null}
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div className={showTrial ? "grid grid-cols-1 gap-6 md:grid-cols-2" : "mx-auto w-full max-w-md"}>
+        {showTrial ? (
         <section
           style={{ "--tbl-i": 0 } as CSSProperties}
           className={`${cardClass} tbl-reveal`}
@@ -101,10 +114,6 @@ export default async function ChoisirAccesPage({
           {status.kind === "trial" ? (
             <div role="status" className={`rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-[color:var(--color-page-background)] px-4 py-3 text-sm ${mutedClass}`}>
               Essai en cours jusqu&rsquo;au {formatAccessDate(status.endsAt)}.
-            </div>
-          ) : status.kind === "pro" ? (
-            <div role="status" className={`rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-[color:var(--color-page-background)] px-4 py-3 text-sm ${mutedClass}`}>
-              Vous avez d&eacute;j&agrave; l&rsquo;offre Pro.
             </div>
           ) : !trialUsed ? (
             <>
@@ -119,30 +128,43 @@ export default async function ChoisirAccesPage({
             </div>
           )}
         </section>
+        ) : null}
 
         <section
+          aria-labelledby="pro-offer-title"
           style={{ "--tbl-i": 1 } as CSSProperties}
-          className={`${cardClass} tbl-reveal`}
+          className={`${cardClass} tbl-reveal p-6 sm:p-8`}
         >
-          <h2 className="mb-2 text-2xl font-bold text-[color:var(--color-text)]">Pro</h2>
-          <p className="mb-3">
-            <span className="text-3xl font-bold text-[color:var(--color-text)]">{PRO_PRICE_LABEL}</span>{" "}
-            <span className={`text-sm ${mutedClass}`}>{PRO_DURATION_LABEL}</span>
-          </p>
-          <p className={`mb-6 text-sm ${mutedClass}`}>
-            Acc&eacute;dez &agrave; vos cours et devoirs, t&eacute;l&eacute;chargement compris.
-          </p>
-          {status.kind === "pro" ? (
-            <div role="status" className={`rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-[color:var(--color-page-background)] px-4 py-3 text-sm ${mutedClass}`}>
-              Offre active jusqu&rsquo;au {formatAccessDate(status.endsAt)}.
-            </div>
-          ) : (
-            <form method="post" action="/paiement/pro">
-              <button type="submit" className={primaryButtonClass}>
-                Passer &agrave; Pro
-              </button>
-            </form>
-          )}
+          <div className="text-center">
+            <h2 id="pro-offer-title" className="text-2xl font-bold text-[color:var(--color-text)]">Pro</h2>
+            <p className="mt-2">
+              <span className="text-4xl font-bold text-[color:var(--color-text)]">{PRO_PRICE_LABEL}</span>
+            </p>
+            <p className={`mt-1 text-sm ${mutedClass}`}>{PRO_DURATION_LABEL}</p>
+          </div>
+          <div className="mt-5">
+            {status.kind === "pro" ? (
+              <div role="status" className={`rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-[color:var(--color-page-background)] px-4 py-3 text-center text-sm ${mutedClass}`}>
+                Offre active jusqu&rsquo;au {formatAccessDate(status.endsAt)}.
+              </div>
+            ) : (
+              <form method="post" action="/paiement/pro">
+                <button type="submit" className={primaryButtonClass}>
+                  Passer &agrave; Pro
+                </button>
+              </form>
+            )}
+          </div>
+          <ul className="mt-5 space-y-3 border-t border-[color:var(--color-border)] pt-5" aria-label="Inclus dans Pro">
+            {PRO_FEATURES.map((feature) => (
+              <li key={feature} className="flex items-start gap-3 text-sm text-[color:var(--color-text)]">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[color:var(--color-primary)] text-white">
+                  <Check size={14} strokeWidth={3} aria-hidden="true" />
+                </span>
+                {feature}
+              </li>
+            ))}
+          </ul>
         </section>
       </div>
     </PageContainer>
