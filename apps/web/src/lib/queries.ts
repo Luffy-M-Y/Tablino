@@ -437,3 +437,15 @@ export async function getStudentSearchIndex(universityId: string): Promise<Searc
   await requireStudentUniversityAccess(universityId);
   return await getPublishedSearchCatalog(universityId);
 }
+
+// ─── Appli installable (public) ───────────────────────────────────────────────
+
+/** Nom et sigle d'une université, pour son manifeste et sa page /installer (données publiques). */
+export async function getUniversityAppIdentity(universityId: string) {
+  const [university] = await db
+    .select({ name: schema.universities.name, acronym: schema.universities.acronym })
+    .from(schema.universities)
+    .where(eq(schema.universities.id, universityId))
+    .limit(1);
+  return university ?? null;
+}

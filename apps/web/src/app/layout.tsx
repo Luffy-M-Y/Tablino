@@ -14,7 +14,7 @@ const jakarta = localFont({
 export const metadata: Metadata = {
   title: "Tablino — Archive universitaire",
   description: "Consultez et téléchargez vos cours et devoirs universitaires.",
-  manifest: "/manifest.json",
+  manifest: "/manifest.webmanifest",
   icons: {
     apple: "/icons/apple-touch-icon.png",
   },
@@ -27,7 +27,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className={`h-full antialiased ${jakarta.variable}`}>
+    // Des extensions (ex. lanceurs d'applis Chrome) posent des attributs sur <html> avant React.
+    // suppressHydrationWarning ne vaut que pour les attributs de cette balise, pas pour ses enfants.
+    <html lang="fr" className={`h-full antialiased ${jakarta.variable}`} suppressHydrationWarning>
       <body className="min-h-full flex flex-col bg-[color:var(--color-page-background)] text-[color:var(--color-text)]">
         <Suspense
           fallback={
