@@ -385,11 +385,10 @@ export {
 export type { SetUniversityLogoResult } from "./university-logo";
 export type { SetUniversityVisibilityResult } from "./university-visibility";
 export type { SetUniversityDashboardHiddenResult } from "./university-dashboard-visibility";
-export { listActiveUniversitiesForVitrine, searchActiveUniversitiesByAcronym } from "./university-search";
+export { listActiveUniversitiesForVitrine } from "./university-search";
 export type {
   ActiveUniversityListing,
   UniversitySearchResult,
-  SearchUniversitiesByAcronymResult,
 } from "./university-search";
 export { checkUniversityAddress } from "./university-address";
 export type { CheckUniversityAddressResult } from "./university-address";
