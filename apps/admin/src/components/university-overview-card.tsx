@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { BookOpen, Clock, ClipboardList, MonitorSmartphone, Users, type LucideIcon } from "lucide-react";
 
 type UniversityOverview = {
@@ -34,7 +35,7 @@ function Stat({ icon: Icon, value, label, title }: { icon: LucideIcon; value: nu
 }
 
 /** Carte d'une université sur le tableau de bord du super admin : statut, chiffres clés, dernière activité. */
-export function UniversityOverviewCard({ university }: { university: UniversityOverview }) {
+export function UniversityOverviewCard({ university, action }: { university: UniversityOverview; action?: ReactNode }) {
   const status = STATUS_STYLES[university.status] ?? {
     label: university.status,
     className: "bg-slate-100 text-slate-700",
@@ -68,14 +69,17 @@ export function UniversityOverviewCard({ university }: { university: UniversityO
       </dl>
 
       <div className="mt-auto pt-5">
-        <p className="flex items-center gap-2 border-t border-[color:var(--admin-card-border)] pt-4 text-sm text-[color:var(--color-muted-foreground)]">
-          <Clock size={16} aria-hidden="true" className="shrink-0" />
-          {activity ? (
-            <span className="whitespace-nowrap">Dernière activité : {activity}</span>
-          ) : (
-            <span>Aucune activité</span>
-          )}
-        </p>
+        <div className="flex items-center justify-between gap-3 border-t border-[color:var(--admin-card-border)] pt-4">
+          <p className="flex min-w-0 items-center gap-2 text-sm text-[color:var(--color-muted-foreground)]">
+            <Clock size={16} aria-hidden="true" className="shrink-0" />
+            {activity ? (
+              <span className="whitespace-nowrap">Dernière activité : {activity}</span>
+            ) : (
+              <span>Aucune activité</span>
+            )}
+          </p>
+          {action}
+        </div>
       </div>
     </article>
   );

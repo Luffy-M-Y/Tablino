@@ -1,0 +1,1 @@
+ALTER TABLE "universities" ADD COLUMN "dashboard_hidden_at" timestamp;

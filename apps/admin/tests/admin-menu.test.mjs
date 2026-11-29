@@ -15,6 +15,7 @@ test("returns role-authorized super-admin navigation entries", () => {
       { label: "Revenus", href: "/revenus" },
       { label: "Ajouter un admin", href: "/admin-invitations" },
       { label: "Admins", href: "/admins" },
+      { label: "Corbeille", href: "/corbeille" },
     ],
     super_admin_editor: [
       { label: "Accueil", href: "/" },

@@ -4,7 +4,7 @@ import {
 } from "./admin-permissions.mjs";
 
 /**
- * @typedef {{ id: string, label: string, href: string, icon: "LayoutDashboard" | "UserCheck" | "UserPlus" | "DollarSign" | "Layers" | "ScanLine" | "Upload" | "FilePen" | "BookOpen" | "ClipboardList" | "KeyRound" | "ImageIcon", disabled: false, roles?: readonly string[], permission?: string } | { id: string, label: string, icon: "LayoutDashboard" | "UserCheck" | "UserPlus" | "DollarSign" | "Layers" | "ScanLine" | "Upload" | "FilePen" | "BookOpen" | "ClipboardList" | "KeyRound" | "ImageIcon", disabled: true, availabilityLabel: string, roles?: readonly string[] }} AdminMenuEntry
+ * @typedef {{ id: string, label: string, href: string, icon: "LayoutDashboard" | "UserCheck" | "UserPlus" | "DollarSign" | "Layers" | "ScanLine" | "Upload" | "FilePen" | "BookOpen" | "ClipboardList" | "KeyRound" | "ImageIcon" | "Trash2", disabled: false, roles?: readonly string[], permission?: string } | { id: string, label: string, icon: "LayoutDashboard" | "UserCheck" | "UserPlus" | "DollarSign" | "Layers" | "ScanLine" | "Upload" | "FilePen" | "BookOpen" | "ClipboardList" | "KeyRound" | "ImageIcon" | "Trash2", disabled: true, availabilityLabel: string, roles?: readonly string[] }} AdminMenuEntry
  */
 
 /** @type {readonly AdminMenuEntry[]} */
@@ -14,6 +14,7 @@ export const ADMIN_MENU_ITEMS = Object.freeze([
   Object.freeze({ id: "revenues", label: "Revenus", href: "/revenus", icon: "DollarSign", disabled: false, permission: "revenues", roles: getAdminPermissionRoles("revenues") }),
   Object.freeze({ id: "admin-invitations", label: "Ajouter un admin", href: "/admin-invitations", icon: "UserPlus", disabled: false, permission: "invitations", roles: getAdminPermissionRoles("invitations") }),
   Object.freeze({ id: "admins", label: "Admins", href: "/admins", icon: "UserCheck", disabled: false, permission: "admins", roles: getAdminPermissionRoles("admins") }),
+  Object.freeze({ id: "dashboard-trash", label: "Corbeille", href: "/corbeille", icon: "Trash2", disabled: false, permission: "dashboardTrash", roles: getAdminPermissionRoles("dashboardTrash") }),
   Object.freeze({ id: "structure", label: "Structure", href: "/structure", icon: "Layers", disabled: false, roles: Object.freeze(["university_admin"]) }),
   Object.freeze({ id: "scan", label: "Scan", href: "/scan", icon: "ScanLine", disabled: false, roles: Object.freeze(["university_admin"]) }),
   Object.freeze({ id: "upload", label: "Upload", href: "/upload", icon: "Upload", disabled: false, roles: Object.freeze(["university_admin"]) }),

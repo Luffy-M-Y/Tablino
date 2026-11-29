@@ -24,6 +24,7 @@ export type SuperAdminUniversityRow = {
   publishedAssignmentsCount: number;
   openSessionsCount: number;
   lastActivityAt: Date | null;
+  dashboardHiddenAt: Date | null;
 };
 
 export type SuperAdminDashboardData = {
@@ -90,6 +91,7 @@ export async function getSuperAdminDashboardData(
         name: schema.universities.name,
         acronym: schema.universities.acronym,
         status: schema.universities.status,
+        dashboardHiddenAt: schema.universities.dashboardHiddenAt,
       })
       .from(schema.universities)
       .orderBy(asc(schema.universities.name)),
@@ -212,6 +214,7 @@ export async function getSuperAdminDashboardData(
       publishedAssignmentsCount: assignmentCountsMap.get(u.id) ?? 0,
       openSessionsCount: sessionCountsMap.get(u.id) ?? 0,
       lastActivityAt: latestActivityMap.get(u.id) ?? null,
+      dashboardHiddenAt: u.dashboardHiddenAt ?? null,
     };
   });
 

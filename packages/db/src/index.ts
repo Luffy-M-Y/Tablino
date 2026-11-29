@@ -367,6 +367,7 @@ export type {
   UpdateUniversityRegistrationResult,
 } from "./university-partnership";
 export { setUniversityVisibility } from "./university-visibility";
+export { setUniversityDashboardHidden } from "./university-dashboard-visibility";
 export {
   getActiveUniversityLogoBySlug,
   getUniversityLogo,
@@ -378,6 +379,7 @@ export {
 } from "./university-logo";
 export type { SetUniversityLogoResult } from "./university-logo";
 export type { SetUniversityVisibilityResult } from "./university-visibility";
+export type { SetUniversityDashboardHiddenResult } from "./university-dashboard-visibility";
 export { listActiveUniversitiesForVitrine, searchActiveUniversitiesByAcronym } from "./university-search";
 export type {
   ActiveUniversityListing,

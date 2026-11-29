@@ -1,4 +1,4 @@
-import { and, asc, count, eq, isNotNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { db as sharedDb } from "./client";
 import * as schema from "./schema";
 
@@ -84,6 +84,8 @@ export async function getSuperAdminLectorDashboardData(
         status: schema.universities.status,
       })
       .from(schema.universities)
+      // Corbeille du tableau de bord : une université retirée n'est plus listée (compteurs inchangés).
+      .where(isNull(schema.universities.dashboardHiddenAt))
       .orderBy(asc(schema.universities.name)),
     dbInstance
       .select({ total: count() })

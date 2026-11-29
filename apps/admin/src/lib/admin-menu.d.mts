@@ -6,6 +6,7 @@ export type AdminMenuEntry =
         | "revenues"
         | "admin-invitations"
         | "admins"
+        | "dashboard-trash"
         | "structure"
         | "scan"
         | "upload"
