@@ -101,7 +101,7 @@ export function LoginForm({
           role="status"
           className="mb-4 rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] px-3 py-2 text-sm text-[color:var(--color-text)]"
         >
-          Université enregistrée. Elle attend l&apos;approbation de Tablino. Connectez-vous pour suivre son état.
+          Université enregistrée. Elle attend l&apos;approbation de MyTablino. Connectez-vous pour suivre son état.
         </p>
       ) : null}
       {googleExistingMessage ? (

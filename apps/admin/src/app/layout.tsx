@@ -10,8 +10,8 @@ const jakarta = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Tablino Admin",
-  description: "Dashboard administration Tablino",
+  title: "MyTablino Admin",
+  description: "Dashboard administration MyTablino",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

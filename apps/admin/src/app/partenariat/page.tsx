@@ -87,7 +87,7 @@ export default async function PartenariatPage() {
             </dl>
           ) : (
             <p className="mt-2 text-sm text-[color:var(--color-muted-foreground)]">
-              Adresse indisponible : contactez l’équipe Tablino.
+              Adresse indisponible : contactez l’équipe MyTablino.
             </p>
           )}
           <p className="mt-2 text-xs text-[color:var(--color-muted-foreground)]">

@@ -66,7 +66,7 @@ export function AuthShell({
       <div className={`w-full ${wide ? "max-w-md" : "max-w-sm"}`}>
         <p className="mb-2 flex items-center justify-center gap-2 text-base font-bold text-[color:var(--color-brand)]">
           <Image src="/icons/icon-192.png" alt="" width={32} height={32} priority className="rounded-lg" />
-          Tablino
+          MyTablino
         </p>
         <h1
           className={`text-center text-xl font-bold text-[color:var(--color-text)] ${

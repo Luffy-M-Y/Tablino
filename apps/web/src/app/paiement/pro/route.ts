@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
 
   const checkout = await createGeniusPayCheckout({
     amount: PLAN_CONFIG[PLAN].priceXof,
-    description: "Tablino Pro (" + PLAN_CONFIG[PLAN].durationDays + " jours)",
+    description: "MyTablino Pro (" + PLAN_CONFIG[PLAN].durationDays + " jours)",
     returnUrl,
     metadata: { user_id: user.id, university_id: user.universityId, plan: PLAN },
   });

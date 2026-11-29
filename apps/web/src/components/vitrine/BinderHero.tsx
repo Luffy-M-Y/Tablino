@@ -20,7 +20,7 @@ const FILES = [
 export function BinderHero() {
   return (
     <figure
-      aria-label="Illustration : une matière ouverte dans Tablino, avec ses cours et son devoir"
+      aria-label="Illustration : une matière ouverte dans MyTablino, avec ses cours et son devoir"
       className="relative mx-auto w-full max-w-lg"
     >
       <div aria-hidden="true" className="absolute -inset-x-4 -bottom-4 top-6 rounded-[1.5rem] bg-[color:var(--color-brand)]/10" />
@@ -29,7 +29,7 @@ export function BinderHero() {
           <span className="h-2.5 w-2.5 rounded-full bg-white/40" aria-hidden="true" />
           <span className="h-2.5 w-2.5 rounded-full bg-white/40" aria-hidden="true" />
           <span className="h-2.5 w-2.5 rounded-full bg-white/40" aria-hidden="true" />
-          <span className="ml-2 text-xs font-medium text-white/80">Tablino</span>
+          <span className="ml-2 text-xs font-medium text-white/80">MyTablino</span>
         </div>
 
         <ol className="flex flex-wrap items-center gap-1 border-b border-[color:var(--color-border)] px-4 py-3 text-xs">

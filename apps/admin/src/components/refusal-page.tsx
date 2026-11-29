@@ -36,7 +36,7 @@ export function RefusalPage({
             {action.label}
           </Link>
         ) : null}
-        <p className="mt-6 text-xs text-neutral-500">Tablino</p>
+        <p className="mt-6 text-xs text-neutral-500">MyTablino</p>
       </section>
     </main>
   );

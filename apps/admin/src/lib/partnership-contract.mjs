@@ -32,7 +32,7 @@ export function getContractClauses(revenueShareBps) {
       label: "part qui revient à l'université",
       universityShare,
       tablinoShare,
-      description: `La part qui revient à l'université est fixée à ${universityShare} des revenus générés. Tablino reçoit le solde (${tablinoShare}).`,
+      description: `La part qui revient à l'université est fixée à ${universityShare} des revenus générés. MyTablino reçoit le solde (${tablinoShare}).`,
     },
   };
 }

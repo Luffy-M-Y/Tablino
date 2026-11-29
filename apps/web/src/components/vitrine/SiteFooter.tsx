@@ -10,7 +10,7 @@ export function SiteFooter({ signupUrl }: { signupUrl: string | null }) {
         <div>
           <p className="flex items-center gap-2 text-lg font-bold">
             <Image src="/icons/icon-192.png" alt="" width={32} height={32} className="rounded-lg ring-1 ring-white/20" />
-            Tablino
+            MyTablino
           </p>
           <p className="mt-2 max-w-xs text-sm text-[color:var(--color-on-band-muted)]">
             L&rsquo;archive num&eacute;rique des cours et devoirs de votre universit&eacute;.
@@ -38,7 +38,7 @@ export function SiteFooter({ signupUrl }: { signupUrl: string | null }) {
       </div>
       <div className="border-t border-white/10">
         <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-[color:var(--color-on-band-muted)] sm:px-6">
-          &copy; Tablino
+          &copy; MyTablino
         </p>
       </div>
     </footer>

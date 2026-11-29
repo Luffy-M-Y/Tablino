@@ -51,10 +51,10 @@ async function sendBrevoEmail({
 export async function sendVerificationEmail(to: string, code: string): Promise<void> {
   return sendBrevoEmail({
     to,
-    subject: "Code de vérification Tablino",
-    htmlContent: "<p>Votre code de vérification Tablino est : <strong>" + code
+    subject: "Code de vérification MyTablino",
+    htmlContent: "<p>Votre code de vérification MyTablino est : <strong>" + code
       + "</strong>.</p><p>Ce code est valable 10 minutes.</p>",
-    textContent: "Votre code de vérification Tablino est : " + code
+    textContent: "Votre code de vérification MyTablino est : " + code
       + ". Ce code est valable 10 minutes.",
   });
 }
@@ -62,10 +62,10 @@ export async function sendVerificationEmail(to: string, code: string): Promise<v
 export async function sendPasswordResetEmail(to: string, code: string): Promise<void> {
   return sendBrevoEmail({
     to,
-    subject: "Réinitialisation de votre mot de passe Tablino",
-    htmlContent: "<p>Votre code de réinitialisation de mot de passe Tablino est : <strong>" + code
+    subject: "Réinitialisation de votre mot de passe MyTablino",
+    htmlContent: "<p>Votre code de réinitialisation de mot de passe MyTablino est : <strong>" + code
       + "</strong>.</p><p>Ce code est valable 10 minutes. Si vous n&rsquo;êtes pas à l&rsquo;origine de cette demande, ignorez cet e-mail.</p>",
-    textContent: "Votre code de réinitialisation de mot de passe Tablino est : " + code
+    textContent: "Votre code de réinitialisation de mot de passe MyTablino est : " + code
       + ". Ce code est valable 10 minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.",
   });
 }
@@ -138,9 +138,9 @@ export async function sendAdminInvitationEmail(
 
   return sendBrevoEmail({
     to,
-    subject: "Invitation à rejoindre l'administration Tablino",
-    htmlContent: `<p>Vous avez été invité à rejoindre l'administration Tablino comme ${roleLabel}.</p><p><a href="${safeUrl}">Accepter l'invitation</a></p><p>Ce lien ne peut être utilisé qu'une seule fois.</p><p>Ce lien expire le ${escapeHtml(expiry)} (UTC).</p><p>Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p>`,
-    textContent: `Vous avez été invité à rejoindre l'administration Tablino comme ${roleLabel}.\n\nAccepter l'invitation : ${invitationUrl}\n\nCe lien ne peut être utilisé qu'une seule fois.\n\nCe lien expire le ${expiry} (UTC). Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.`,
+    subject: "Invitation à rejoindre l'administration MyTablino",
+    htmlContent: `<p>Vous avez été invité à rejoindre l'administration MyTablino comme ${roleLabel}.</p><p><a href="${safeUrl}">Accepter l'invitation</a></p><p>Ce lien ne peut être utilisé qu'une seule fois.</p><p>Ce lien expire le ${escapeHtml(expiry)} (UTC).</p><p>Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p>`,
+    textContent: `Vous avez été invité à rejoindre l'administration MyTablino comme ${roleLabel}.\n\nAccepter l'invitation : ${invitationUrl}\n\nCe lien ne peut être utilisé qu'une seule fois.\n\nCe lien expire le ${expiry} (UTC). Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.`,
   });
 }
 
@@ -150,7 +150,7 @@ export async function sendAdminInvitationCodeEmail(
 ): Promise<void> {
   return sendBrevoEmail({
     to,
-    subject: "Code de confirmation de votre invitation Tablino",
+    subject: "Code de confirmation de votre invitation MyTablino",
     htmlContent: `<p>Votre code de confirmation est : <strong>${escapeHtml(code)}</strong>.</p><p>Ce code est valable 10 minutes.</p>`,
     textContent: `Votre code de confirmation est : ${code}. Ce code est valable 10 minutes.`,
   });
@@ -183,7 +183,7 @@ export async function sendAdminInvitationAlertEmail(
 
   return sendBrevoEmail({
     to,
-    subject: "Nouvelle invitation d’administration Tablino",
+    subject: "Nouvelle invitation d’administration MyTablino",
     htmlContent: `<p>${inviterEmail} a invité ${invitedEmail} comme ${roleLabel} le ${escapeHtml(createdAt)} (UTC).</p>`,
     textContent: `${invitation.inviterEmail} a invité ${invitation.invitedEmail} comme ${roleLabel} le ${createdAt} (UTC).`,
   });
@@ -216,7 +216,7 @@ export async function sendAdminRevocationAlertEmail(
 
   return sendBrevoEmail({
     to,
-    subject: "Révocation d'un compte d'administration Tablino",
+    subject: "Révocation d'un compte d'administration MyTablino",
     htmlContent: `<p>${revokerEmail} a révoqué le compte ${revokedEmail} (${roleLabel}) le ${escapeHtml(revokedAt)} (UTC).</p>`,
     textContent: `${revocation.revokerEmail} a révoqué le compte ${revocation.revokedEmail} (${roleLabel}) le ${revokedAt} (UTC).`,
   });

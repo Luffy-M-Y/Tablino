@@ -12,7 +12,7 @@ export const TOTP_PERIOD_SECONDS = 30;
 export const TOTP_DIGITS = 6;
 export const TOTP_WINDOW_STEPS = 1;
 export const TOTP_SECRET_BYTES = 20;
-export const TOTP_ISSUER = "Tablino";
+export const TOTP_ISSUER = "MyTablino";
 export const TOTP_RECOVERY_CODE_COUNT = 10;
 
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";

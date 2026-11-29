@@ -26,7 +26,7 @@ export default async function HomePage() {
           className="pointer-events-none absolute -right-10 -top-10 hidden rotate-12 rounded-[2.5rem] opacity-15 blur-[2px] sm:block"
         />
         <h1 className="relative mb-2 text-2xl font-bold text-[color:var(--color-on-band)] sm:text-4xl">
-          Bienvenue sur Tablino
+          Bienvenue sur MyTablino
         </h1>
         <p className="relative max-w-xl text-[color:var(--color-on-band-muted)]">
           Acc&eacute;dez &agrave; vos ressources p&eacute;dagogiques et &agrave; vos devoirs universitaires.

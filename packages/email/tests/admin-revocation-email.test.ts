@@ -50,7 +50,7 @@ test("revocation alert is addressed to recipient and contains revoker, revoked, 
   ));
 
   assert.deepEqual(payload.to, [{ email: "chief@example.test" }]);
-  assert.equal(payload.subject, "Révocation d'un compte d'administration Tablino");
+  assert.equal(payload.subject, "Révocation d'un compte d'administration MyTablino");
   assert.match(payload.htmlContent, /chief@example\.test/);
   assert.match(payload.htmlContent, /editor@example\.test/);
   assert.match(payload.htmlContent, /Éditeur super administrateur/);

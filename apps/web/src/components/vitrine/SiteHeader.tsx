@@ -22,7 +22,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-[color:var(--color-border)] bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <a href="#haut" className={`group flex items-center gap-2 rounded-[var(--radius-rounded)] ${focusRing}`} aria-label="Tablino, haut de page">
+        <a href="#haut" className={`group flex items-center gap-2 rounded-[var(--radius-rounded)] ${focusRing}`} aria-label="MyTablino, haut de page">
           <Image
             src="/icons/icon-192.png"
             alt=""
@@ -31,7 +31,7 @@ export function SiteHeader() {
             priority
             className="rounded-lg transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:rotate-0 motion-reduce:group-hover:scale-100"
           />
-          <span className="text-lg font-bold text-[color:var(--color-brand)]">Tablino</span>
+          <span className="text-lg font-bold text-[color:var(--color-brand)]">MyTablino</span>
         </a>
 
         <nav aria-label="Navigation principale" className="hidden lg:block">
