@@ -3,6 +3,8 @@ import { buildSecurityHeaders } from "./src/lib/security-headers.mjs";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Serveur autonome (.next/standalone) pour le VPS : copier .next/static et public à côté.
+  output: "standalone",
   experimental: { authInterrupts: true },
   transpilePackages: ["@tablino/db", "@tablino/auth", "@tablino/email", "@tablino/storage"],
   cacheComponents: true,

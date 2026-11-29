@@ -3,6 +3,8 @@ import { buildSecurityHeaders } from "./src/lib/security-headers.mjs";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Serveur autonome (.next/standalone) pour le VPS : copier .next/static et public à côté.
+  output: "standalone",
   // Journal des Server Actions en développement : il afficherait l'état précédent (secret 2FA, codes de secours).
   logging: { serverFunctions: false },
   experimental: {
