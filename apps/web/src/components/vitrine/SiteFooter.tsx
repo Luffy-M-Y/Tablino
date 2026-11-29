@@ -1,13 +1,20 @@
-import { Phone } from "lucide-react";
+import { Mail, Phone } from "lucide-react";
 import Image from "next/image";
 import { focusRing } from "@/components/ui/kit";
-import { CONTACT_PHONE_E164, buildContactPhoneHref, formatContactPhone } from "@/lib/site-contact.mjs";
+import {
+  CONTACT_EMAIL,
+  CONTACT_PHONE_E164,
+  buildContactEmailHref,
+  buildContactPhoneHref,
+  formatContactPhone,
+} from "@/lib/site-contact.mjs";
 
 const linkClass = `rounded text-sm text-[color:var(--color-on-band-muted)] hover:text-[color:var(--color-on-band)] transition-colors focus-visible:outline-[color:var(--color-ring-on-band)] ${focusRing}`;
 
 export function SiteFooter({ signupUrl }: { signupUrl: string | null }) {
   const phoneLabel = formatContactPhone(CONTACT_PHONE_E164);
   const phoneHref = buildContactPhoneHref(CONTACT_PHONE_E164);
+  const emailHref = buildContactEmailHref(CONTACT_EMAIL);
 
   return (
     <footer data-mo="footer" className="bg-[color:var(--color-brand)] text-[color:var(--color-on-band)]">
@@ -48,6 +55,14 @@ export function SiteFooter({ signupUrl }: { signupUrl: string | null }) {
                 <a href={phoneHref} className={`inline-flex items-center gap-2 ${linkClass}`}>
                   <Phone size={16} aria-hidden="true" />
                   {phoneLabel}
+                </a>
+              </li>
+            )}
+            {emailHref && (
+              <li>
+                <a href={emailHref} className={`inline-flex items-center gap-2 break-all ${linkClass}`}>
+                  <Mail size={16} aria-hidden="true" className="shrink-0" />
+                  {CONTACT_EMAIL}
                 </a>
               </li>
             )}
