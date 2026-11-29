@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { startTrial } from "@tablino/db";
 import { forbidden } from "next/navigation";
 import { requireStudentSession } from "@/lib/authorization";
@@ -16,7 +15,8 @@ export async function startTrialAction(
 
   const result = await startTrial(user.universityId, user.id);
   if (result.ok) {
-    revalidatePath("/", "layout");
+    // Pas de revalidatePath : il re-rendrait la page avant la redirection et démonterait
+    // TrialForm (useEffect jamais exécuté). window.location.assign recharge tout.
     return { message: null, redirectTo: "/" };
   }
 
