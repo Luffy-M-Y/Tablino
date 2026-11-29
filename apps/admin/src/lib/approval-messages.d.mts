@@ -33,6 +33,10 @@ export declare function buildApprovalEmailMessage(
 
 export declare function buildApprovalErrorMessage(reason: string): string;
 
+export declare const REQUEST_DELETED_MESSAGE: string;
+
+export declare function buildRequestDeletionErrorMessage(reason: string): string;
+
 export declare function parseApprovalNotice(
   params?: Record<string, string | string[] | undefined> | null,
 ): ApprovalNotice | null;

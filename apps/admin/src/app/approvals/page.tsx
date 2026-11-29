@@ -3,13 +3,15 @@ import AdminPage from "@/components/admin-page";
 import { requireAdminPermission } from "@/lib/authorization";
 import { parseApprovalNotice } from "@/lib/approval-messages.mjs";
 import { ApprovalForm } from "./approval-form";
+import { DeleteRequestForm } from "./delete-request-form";
 
 export default async function ApprovalsPage({
   searchParams,
 }: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireAdminPermission("approvals");
+  const actor = await requireAdminPermission("approvals");
+  const canDelete = actor.role === "super_admin";
 
   const [pendingUniversities, rawParams] = await Promise.all([
     listPendingUniversitiesForApproval(),
@@ -82,8 +84,11 @@ export default async function ApprovalsPage({
                     }).format(new Date(item.createdAt))}
                   </p>
                 </div>
-                <div className="w-full md:w-auto">
+                <div className="flex w-full flex-col gap-3 md:w-auto md:items-end">
                   <ApprovalForm universityId={item.universityId} />
+                  {canDelete ? (
+                    <DeleteRequestForm universityId={item.universityId} universityName={item.name} />
+                  ) : null}
                 </div>
               </li>
             ))}

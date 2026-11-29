@@ -368,6 +368,11 @@ export type {
 } from "./university-partnership";
 export { setUniversityVisibility } from "./university-visibility";
 export { setUniversityDashboardHidden } from "./university-dashboard-visibility";
+export { deletePendingUniversityRequest } from "./university-request-deletion";
+export type {
+  DeletePendingUniversityRequestFailureReason,
+  DeletePendingUniversityRequestResult,
+} from "./university-request-deletion";
 export {
   getActiveUniversityLogoBySlug,
   getUniversityLogo,

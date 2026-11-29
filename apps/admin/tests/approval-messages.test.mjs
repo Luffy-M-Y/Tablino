@@ -6,6 +6,8 @@ import {
   buildApprovalEmailMessage,
   buildApprovalErrorMessage,
   parseApprovalNotice,
+  buildRequestDeletionErrorMessage,
+  REQUEST_DELETED_MESSAGE,
 } from "../src/lib/approval-messages.mjs";
 
 test("buildApprovalSuccessMessage formats name and percentage with space before percent sign", () => {
@@ -172,4 +174,24 @@ test("parseApprovalNotice rejects invalid share and truncates name to 255 chars"
     truncatedNotice.successMessage,
     `Université validée : ${"A".repeat(255)}. Part université : 30 %.`,
   );
+});
+
+test("suppression de demande : message de succès par status=deleted, sans e-mail", () => {
+  assert.deepEqual(parseApprovalNotice({ status: "deleted" }), {
+    kind: "success",
+    successMessage: REQUEST_DELETED_MESSAGE,
+    emailNotice: null,
+  });
+  assert.match(REQUEST_DELETED_MESSAGE, /Aucun e-mail/);
+});
+
+test("suppression de demande : un message français par refus, mot de passe jamais distingué", () => {
+  assert.equal(buildRequestDeletionErrorMessage("invalid_password"), "Mot de passe incorrect.");
+  assert.equal(buildRequestDeletionErrorMessage("no_password"), "Mot de passe incorrect.");
+  assert.match(buildRequestDeletionErrorMessage("rate_limited"), /15 minutes/);
+  assert.match(buildRequestDeletionErrorMessage("not_allowed"), /super admin/);
+  assert.match(buildRequestDeletionErrorMessage("not_found"), /introuvable/);
+  assert.match(buildRequestDeletionErrorMessage("not_pending"), /plus en attente/);
+  assert.match(buildRequestDeletionErrorMessage("has_data"), /données/);
+  assert.equal(buildRequestDeletionErrorMessage("autre"), "La suppression de la demande a échoué.");
 });
