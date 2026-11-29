@@ -36,6 +36,17 @@ async function requireUniversityAdminAccess(universityId: string) {
   }
 }
 
+/** Accès étudiants (carte QR de l'accueil) : nom, slug et statut de l'université de l'admin. */
+export async function getUniversityStudentAccess(universityId: string) {
+  await requireUniversityAdminAccess(universityId);
+  const [university] = await db.select({
+    name: schema.universities.name,
+    slug: schema.universities.slug,
+    status: schema.universities.status,
+  }).from(schema.universities).where(eq(schema.universities.id, universityId)).limit(1);
+  return university ?? null;
+}
+
 export async function getStructureUniversities() {
   await requireGlobalAdmin();
   return db.select({

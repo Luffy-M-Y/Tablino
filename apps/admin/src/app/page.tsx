@@ -24,6 +24,10 @@ import {
 import { getAdminProfile } from "@/lib/get-admin-profile";
 import type { AdminProfile } from "@/lib/get-admin-profile";
 import { AdminLinkCard } from "@/components/admin-ui";
+import { StudentAccessCard } from "@/components/student-access-card";
+import { getUniversityStudentAccess } from "@/lib/structure-queries";
+import { buildStudentInstallUrl } from "@/lib/student-access-link.mjs";
+import { buildQrSvgPath } from "@/lib/totp-qr.mjs";
 import { getServerSession } from "next-auth/next";
 import { createAuthOptions, getCurrentUniversityId } from "@tablino/auth";
 
@@ -298,6 +302,17 @@ export default async function HomePage() {
     ? await getDashboardCountsForUniversity(university.id)
     : null;
 
+  // Carte « Accès étudiants » : seulement pour une université active (avant, l'adresse étudiante ne répond pas).
+  const studentAccess = university ? await getUniversityStudentAccess(university.id) : null;
+  const studentInstallUrl = studentAccess?.status === "active"
+    ? buildStudentInstallUrl({
+      slug: studentAccess.slug,
+      studentRootDomain: process.env.STUDENT_ROOT_DOMAIN,
+      secure: process.env.NODE_ENV === "production",
+    })
+    : null;
+  const studentInstallQr = studentInstallUrl ? buildQrSvgPath(studentInstallUrl) : null;
+
   const profile = await getAdminProfile();
   const activeHomeCards = ADMIN_HOME_CARDS.filter((card) => card.active);
 
@@ -308,6 +323,10 @@ export default async function HomePage() {
       description={`Bienvenue dans votre espace d’administration${university ? ` — ${university.name}` : ""}.`}
       profile={profile}
     >
+        {studentAccess && studentInstallUrl && studentInstallQr ? (
+          <StudentAccessCard universityName={studentAccess.name} url={studentInstallUrl} qr={studentInstallQr} />
+        ) : null}
+
         <section aria-label="Fonctionnalités d’administration">
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {activeHomeCards.map((card) => (
