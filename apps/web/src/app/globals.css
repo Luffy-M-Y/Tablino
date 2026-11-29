@@ -84,19 +84,43 @@ button:not(:disabled),
   animation-delay: calc(var(--vt-i, 0) * 50ms);
 }
 
-/* Vitrine : apparition au défilement (classes posées par Reveal). */
-.vt-reveal-wait {
-  opacity: 0;
-  transform: translateY(24px);
+/* Vitrine : courbe commune des entrées (proche de expo.out de GSAP). */
+:root {
+  --vt-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.vt-reveal-in {
-  opacity: 1;
-  transform: none;
-  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+/* Vitrine : titre de l'accueil, chaque mot monte de derrière un masque. */
+@keyframes vt-rise {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: none;
+  }
 }
 
-/* Vitrine : cartes « Comment ça marche » qui flottent sans fin, décalées. */
+.vt-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.vt-word > span {
+  display: inline-block;
+  animation: vt-rise 0.9s var(--vt-ease) backwards;
+  animation-delay: calc(var(--vt-i, 0) * 45ms);
+}
+
+/* Vitrine : sous-titre et boutons de l'accueil, après le titre. */
+.vt-hero-in {
+  animation: tbl-fade-up 0.8s var(--vt-ease) backwards;
+  animation-delay: calc(550ms + var(--vt-i, 0) * 120ms);
+}
+
+/* Vitrine : cartes « Comment ça marche » et « Offres » qui flottent et pivotent sans fin, décalées.
+   Posé sur la carte intérieure : GSAP anime le li parent, les deux transform ne se battent pas. */
 @keyframes vt-float {
   0%,
   100% {
@@ -114,6 +138,25 @@ button:not(:disabled),
 
 .vt-float:hover {
   animation-play-state: paused;
+}
+
+/* Vitrine : en-tête après le début du défilement (attribut posé par VitrineMotion). */
+[data-mo-header] {
+  transition: box-shadow 0.3s ease-out, background-color 0.3s ease-out;
+}
+
+[data-mo-header][data-scrolled] {
+  background-color: rgb(255 255 255 / 92%);
+  box-shadow: 0 10px 30px -18px rgb(15 42 94 / 35%);
+}
+
+/* Vitrine : quadrillage discret du bandeau « Commencer ». */
+.vt-grid {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 6%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 6%) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at 70% 40%, black 20%, transparent 75%);
 }
 
 /* Vitrine : soulignement animé des liens de navigation. */
@@ -134,14 +177,13 @@ button:not(:disabled),
   .vt-step,
   .vt-file,
   .vt-result,
+  .vt-word > span,
+  .vt-hero-in,
   .vt-float {
     animation: none;
   }
 
-  .vt-reveal-wait,
-  .vt-reveal-in {
-    opacity: 1;
-    transform: none;
+  [data-mo-header] {
     transition: none;
   }
 

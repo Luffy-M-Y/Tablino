@@ -17,10 +17,10 @@ import { focusRing } from "@/components/ui/kit";
 import { listActiveUniversitiesForVitrine, listUniversityLogoVersions } from "@tablino/db";
 import { BinderHero } from "@/components/vitrine/BinderHero";
 import { FindUniversityLink } from "@/components/vitrine/FindUniversityLink";
-import { Reveal } from "@/components/vitrine/Reveal";
 import { SiteFooter } from "@/components/vitrine/SiteFooter";
 import { SiteHeader } from "@/components/vitrine/SiteHeader";
 import { UniversityFinder, type FinderEntry } from "@/components/vitrine/UniversityFinder";
+import { VitrineMotion } from "@/components/vitrine/VitrineMotion";
 import {
   buildAdminSignupUrl,
   buildUniversityAdminLoginUrl,
@@ -39,34 +39,64 @@ function Section({
   intro,
   children,
   tone = "light",
+  motion,
 }: {
   id: string;
   title: string;
   intro?: string;
   children: ReactNode;
   tone?: "light" | "white";
+  motion?: string;
 }) {
   return (
     <section
       id={id}
       aria-labelledby={`${id}-titre`}
-      className={`scroll-mt-20 ${tone === "white" ? "bg-white" : "bg-[color:var(--color-surface)]"}`}
+      data-mo={motion}
+      // overflow-x-clip : les cartes qui arrivent de côté ne créent pas de défilement horizontal.
+      className={`scroll-mt-20 overflow-x-clip ${tone === "white" ? "bg-white" : "bg-[color:var(--color-surface)]"} ${
+        // Section figée sur ordinateur : elle occupe tout l'écran sous l'en-tête.
+        motion === "steps-section" ? "lg:flex lg:min-h-[calc(100svh-4rem)] lg:items-center" : ""
+      }`}
     >
-      <Reveal className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-        <h2 id={`${id}-titre`} className="max-w-2xl text-2xl font-bold tracking-tight text-[color:var(--color-brand)] sm:text-3xl">
-          {title}
-        </h2>
-        {intro && <p className="mt-3 max-w-2xl text-[color:var(--color-muted-foreground)]">{intro}</p>}
+      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+        <div data-mo="section-head">
+          <h2 id={`${id}-titre`} className="max-w-2xl text-2xl font-bold tracking-tight text-[color:var(--color-brand)] sm:text-3xl">
+            {title}
+          </h2>
+          {intro && <p className="mt-3 max-w-2xl text-[color:var(--color-muted-foreground)]">{intro}</p>}
+        </div>
         <div className="mt-10">{children}</div>
-      </Reveal>
+      </div>
     </section>
   );
 }
 
-function Feature({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
+// Titre de l'accueil : chaque mot monte de derrière un masque (CSS, au chargement).
+function RisingWords({ text }: { text: string }) {
+  return text.split(" ").map((word, index) => (
+    <span key={`${word}-${index}`}>
+      <span className="vt-word">
+        <span style={{ ["--vt-i" as string]: index }}>{word}</span>
+      </span>{" "}
+    </span>
+  ));
+}
+
+function Feature({
+  icon: Icon,
+  gesture,
+  title,
+  children,
+}: {
+  icon: LucideIcon;
+  gesture: string;
+  title: string;
+  children: ReactNode;
+}) {
   return (
     <li className={`group flex gap-4 rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-white p-5 ${cardHoverClass}`}>
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-rounded)] bg-[color:var(--color-brand)] text-white transition duration-300 group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-[color:var(--color-accent)] group-hover:text-[color:var(--color-on-accent)] motion-reduce:transition-none motion-reduce:group-hover:rotate-0 motion-reduce:group-hover:scale-100">
+      <span data-mo-icon={gesture} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-rounded)] bg-[color:var(--color-brand)] text-white transition duration-300 group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-[color:var(--color-accent)] group-hover:text-[color:var(--color-on-accent)] motion-reduce:transition-none motion-reduce:group-hover:rotate-0 motion-reduce:group-hover:scale-100">
         <Icon size={20} aria-hidden="true" />
       </span>
       <span>
@@ -179,13 +209,13 @@ export default async function VitrinePage() {
                 id="hero-titre"
                 className="text-3xl font-extrabold leading-tight tracking-tight text-[color:var(--color-brand)] sm:text-4xl xl:text-5xl"
               >
-                Les cours et devoirs de votre universit&eacute;, rang&eacute;s et toujours &agrave; port&eacute;e de main.
+                <RisingWords text="Les cours et devoirs de votre université, rangés et toujours à portée de main." />
               </h1>
-              <p className="mt-5 max-w-xl text-lg text-[color:var(--color-muted-foreground)]">
+              <p className="vt-hero-in mt-5 max-w-xl text-lg text-[color:var(--color-muted-foreground)]" style={{ ["--vt-i" as string]: 0 }}>
                 MyTablino classe les documents par fili&egrave;re, niveau, ann&eacute;e et mati&egrave;re. Les &eacute;tudiants
                 les retrouvent en quelques secondes, sur t&eacute;l&eacute;phone ou sur ordinateur.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <div className="vt-hero-in mt-8 flex flex-col gap-3 sm:flex-row" style={{ ["--vt-i" as string]: 1 }}>
                 <a href="#commencer" className={accentLinkClass}>Essayer gratuitement</a>
                 <FindUniversityLink className={`gap-2 ${outlineLinkClass}`}>
                   <Search size={18} aria-hidden="true" />
@@ -197,19 +227,30 @@ export default async function VitrinePage() {
           </div>
         </section>
 
-        <Section id="fonctionnement" title="Comment ça marche" intro="Trois étapes, de l’université à l’étudiant.">
+        <Section
+          id="fonctionnement"
+          title="Comment ça marche"
+          intro="Trois étapes, de l’université à l’étudiant."
+          motion="steps-section"
+        >
+          {/* Fil de progression : rempli au défilement sur ordinateur (VitrineMotion), plein sinon. */}
+          <div aria-hidden="true" className="mb-6 hidden h-1 overflow-hidden rounded-full bg-[color:var(--color-border)] lg:block">
+            <div data-mo-line className="h-full origin-left rounded-full bg-[color:var(--color-accent)]" />
+          </div>
           <ol className="grid gap-6 md:grid-cols-3">
             {STEPS.map((step, index) => (
-              <li
-                key={step.title}
-                className={`vt-float group rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-white p-6 ${cardHoverClass}`}
-                style={{ ["--vt-i" as string]: index }}
-              >
-                <span className="flex h-9 w-9 transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100 items-center justify-center rounded-full bg-[color:var(--color-accent)] font-bold text-[color:var(--color-on-accent)]">
+              // Deux niveaux : GSAP anime le li (transform), la carte garde son flottement CSS.
+              <li key={step.title} data-mo-step>
+                <div
+                  className={`vt-float group h-full rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-white p-6 ${cardHoverClass}`}
+                  style={{ ["--vt-i" as string]: index }}
+                >
+                <span data-mo-step-num className="flex h-9 w-9 transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100 items-center justify-center rounded-full bg-[color:var(--color-accent)] font-bold text-[color:var(--color-on-accent)]">
                   {index + 1}
                 </span>
                 <h3 className="mt-4 font-semibold text-[color:var(--color-foreground)]">{step.title}</h3>
                 <p className="mt-2 text-sm text-[color:var(--color-muted-foreground)]">{step.text}</p>
+                </div>
               </li>
             ))}
           </ol>
@@ -221,17 +262,17 @@ export default async function VitrinePage() {
           title="Pour les étudiants"
           intro="Fini les photocopies perdues et les fichiers éparpillés : tout est au même endroit."
         >
-          <ul className="grid gap-8 md:grid-cols-2">
-            <Feature icon={FolderTree} title="Un classement clair">
+          <ul data-mo="features" className="grid gap-8 md:grid-cols-2">
+            <Feature icon={FolderTree} gesture="folder" title="Un classement clair">
               Chaque document est rang&eacute; dans sa fili&egrave;re, son niveau, son ann&eacute;e et sa mati&egrave;re.
             </Feature>
-            <Feature icon={FileText} title="Des devoirs avec leur échéance">
+            <Feature icon={FileText} gesture="file" title="Des devoirs avec leur échéance">
               Chaque devoir affiche sa date de remise, ou indique qu&rsquo;il est expir&eacute;.
             </Feature>
-            <Feature icon={Search} title="Une recherche rapide">
+            <Feature icon={Search} gesture="search" title="Une recherche rapide">
               Retrouvez un cours ou un devoir par son titre, sa fili&egrave;re ou sa mati&egrave;re.
             </Feature>
-            <Feature icon={Smartphone} title="Sur téléphone et ordinateur">
+            <Feature icon={Smartphone} gesture="phone" title="Sur téléphone et ordinateur">
               MyTablino s&rsquo;utilise depuis un navigateur, sans logiciel &agrave; installer.
             </Feature>
           </ul>
@@ -242,29 +283,29 @@ export default async function VitrinePage() {
           title="Pour les universités"
           intro="Un espace d’administration pour publier et organiser, à votre adresse."
         >
-          <ul className="grid gap-8 md:grid-cols-2">
-            <Feature icon={Camera} title="Le scan depuis un téléphone">
+          <ul data-mo="features" className="grid gap-8 md:grid-cols-2">
+            <Feature icon={Camera} gesture="camera" title="Le scan depuis un téléphone">
               Photographiez plusieurs pages : MyTablino les assemble en un PDF dont le texte est reconnu.
             </Feature>
-            <Feature icon={FolderTree} title="Votre structure, à votre image">
+            <Feature icon={FolderTree} gesture="folder" title="Votre structure, à votre image">
               Fili&egrave;res, cycles, niveaux, ann&eacute;es acad&eacute;miques et mati&egrave;res se cr&eacute;ent depuis l&rsquo;administration.
             </Feature>
-            <Feature icon={BookOpen} title="Brouillons et publication">
+            <Feature icon={BookOpen} gesture="book" title="Brouillons et publication">
               Pr&eacute;parez vos documents en brouillon, publiez-les quand ils sont pr&ecirc;ts.
             </Feature>
-            <Feature icon={KeyRound} title="Accès privé ou public">
+            <Feature icon={KeyRound} gesture="key" title="Accès privé ou public">
               Universit&eacute; priv&eacute;e : vous remettez des codes d&rsquo;acc&egrave;s. Universit&eacute; publique : un compte &eacute;tudiant suffit.
             </Feature>
           </ul>
         </Section>
 
         <Section id="offres" tone="white" title="Offres étudiantes" intro="Commencez par 30 jours d’essai.">
-          <ul className="grid gap-6 md:grid-cols-2">
+          <ul data-mo="offers" className="grid gap-6 md:grid-cols-2">
             {OFFERS.map((offer, index) => (
-              <li
-                key={offer.name}
+              <li key={offer.name} data-mo-from={index % 2 === 0 ? "left" : "right"}>
+                <div
                 style={{ ["--vt-i" as string]: index }}
-                className={`vt-float flex flex-col rounded-[var(--radius-rounded)] border p-6 ${cardHoverClass} ${
+                className={`vt-float flex h-full flex-col rounded-[var(--radius-rounded)] border p-6 ${cardHoverClass} ${
                   offer.highlighted
                     ? "border-[color:var(--color-accent)] bg-orange-50/60"
                     : "border-[color:var(--color-border)] bg-white"
@@ -273,13 +314,14 @@ export default async function VitrinePage() {
                 <h3 className="text-lg font-bold text-[color:var(--color-foreground)]">{offer.name}</h3>
                 <p className="mt-2 flex-1 text-sm text-[color:var(--color-muted-foreground)]">{offer.text}</p>
                 <p className="mt-4 text-sm font-semibold text-[color:var(--color-brand)]">{offer.status}</p>
+                </div>
               </li>
             ))}
           </ul>
         </Section>
 
         <Section id="faq" title="Questions fréquentes">
-          <div className="max-w-3xl divide-y divide-[color:var(--color-border)] rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-white">
+          <div data-mo="faq" className="max-w-3xl divide-y divide-[color:var(--color-border)] rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-white">
             {FAQ.map((item) => (
               <details key={item.question} className="group p-5">
                 <summary className={`cursor-pointer list-none rounded font-semibold text-[color:var(--color-foreground)] ${focusRing}`}>
@@ -288,17 +330,24 @@ export default async function VitrinePage() {
                     <span aria-hidden="true" className="text-xl text-[color:var(--color-primary)] transition-transform group-open:rotate-45 motion-reduce:transition-none">+</span>
                   </span>
                 </summary>
-                <p className="mt-3 text-sm text-[color:var(--color-muted-foreground)]">{item.answer}</p>
+                <p data-mo-answer className="mt-3 text-sm text-[color:var(--color-muted-foreground)]">{item.answer}</p>
               </details>
             ))}
           </div>
         </Section>
 
-        <section id="commencer" aria-labelledby="commencer-titre" className="scroll-mt-20 bg-[color:var(--color-brand)]">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+        <section
+          id="commencer"
+          aria-labelledby="commencer-titre"
+          data-mo="start"
+          className="relative scroll-mt-20 overflow-hidden bg-[color:var(--color-brand)]"
+        >
+          {/* Quadrillage discret, en parallaxe au défilement. */}
+          <div aria-hidden="true" data-mo-bg className="vt-grid pointer-events-none absolute -inset-y-24 inset-x-0" />
+          <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
             <h2 id="commencer-titre" className="text-2xl font-bold text-white sm:text-3xl">Commencer avec MyTablino</h2>
             <div className="mt-10 grid items-start gap-6 lg:grid-cols-2">
-              <div className="rounded-[var(--radius-rounded)] bg-white p-6">
+              <div data-mo-start-card className="rounded-[var(--radius-rounded)] bg-white p-6">
                 <h3 className="text-lg font-bold text-[color:var(--color-foreground)]">Je suis &eacute;tudiant</h3>
                 <p className="mb-4 mt-1 text-sm text-[color:var(--color-muted-foreground)]">
                   Tapez le nom ou l&rsquo;acronyme de votre universit&eacute;, puis connectez-vous ou cr&eacute;ez votre compte.
@@ -309,7 +358,7 @@ export default async function VitrinePage() {
                   <UniversityFinder universities={finderEntries} />
                 )}
               </div>
-              <div className="rounded-[var(--radius-rounded)] bg-white p-6">
+              <div data-mo-start-card className="rounded-[var(--radius-rounded)] bg-white p-6">
                 <h3 className="text-lg font-bold text-[color:var(--color-foreground)]">Je repr&eacute;sente une universit&eacute;</h3>
                 <p className="mb-4 mt-1 text-sm text-[color:var(--color-muted-foreground)]">
                   Votre universit&eacute; est d&eacute;j&agrave; sur MyTablino ? Retrouvez-la pour acc&eacute;der &agrave; la connexion de son administration.
@@ -339,6 +388,7 @@ export default async function VitrinePage() {
         </section>
       </main>
       <SiteFooter signupUrl={signupUrl} />
+      <VitrineMotion />
     </>
   );
 }
