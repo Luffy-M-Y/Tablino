@@ -4,6 +4,7 @@ import { getCloudflareClientIp, getSessionCookieConfig, verifyGoogleSignupToken 
 import {
   checkRateLimit,
   createStudentSession,
+  isCanonicalEmailTaken,
   recordFailure,
   registerGoogleStudentWithCode,
   resetAttempts,
@@ -55,6 +56,12 @@ export async function registerGoogleAction(
 
   // Chaque tentative d'inscription vérifiée compte dans la limite par IP (10 par heure).
   if (clientIp !== null) await recordFailure("signup_ip", clientIp);
+
+  // Même règle que /inscription (PR #118), production seulement : refuse une adresse Google
+  // dont la forme canonique (+tag, points Gmail) appartient déjà à un compte.
+  if (process.env.NODE_ENV === "production" && (await isCanonicalEmailTaken(payload.email))) {
+    return { message: "Cette adresse est déjà utilisée." };
+  }
 
   const result = await registerGoogleStudentWithCode(universityId, {
     email: payload.email,
