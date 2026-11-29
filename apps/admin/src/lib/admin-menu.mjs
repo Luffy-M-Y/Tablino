@@ -37,6 +37,17 @@ export function getAdminMenuItems(role, items = ADMIN_MENU_ITEMS) {
 }
 
 /**
+ * Texte du compteur d'un élément du menu (ex. universités en attente sur « Validations »).
+ * Renvoie null s'il n'y a rien à signaler ; « 99+ » au-delà de 99.
+ * @param {unknown} count
+ * @returns {string | null}
+ */
+export function formatAdminMenuBadge(count) {
+  if (typeof count !== "number" || !Number.isInteger(count) || count <= 0) return null;
+  return count > 99 ? "99+" : String(count);
+}
+
+/**
  * @param {unknown} role
  */
 export function shouldShowAdminHeaderNavigation(role) {
