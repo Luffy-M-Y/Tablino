@@ -1,11 +1,14 @@
 "use server";
 
-import { approveUniversity } from "@tablino/db";
+import { approveUniversity, deletePendingUniversityRequest } from "@tablino/db";
 import { sendUniversityApprovedEmail } from "@tablino/email";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdminPermission } from "@/lib/authorization";
-import { resolveApprovalEmailStatus } from "@/lib/approval-messages.mjs";
+import { requireAdminPermission, requireSuperAdminAccess } from "@/lib/authorization";
+import {
+  buildRequestDeletionErrorMessage,
+  resolveApprovalEmailStatus,
+} from "@/lib/approval-messages.mjs";
 
 export type ApprovalActionState = {
   status: "idle" | "success" | "error";
@@ -95,4 +98,32 @@ export async function approveUniversityAction(
     emailStatus,
     recipients: String(sentCount),
   });
+}
+
+export type DeleteRequestActionState = {
+  status: "idle" | "error";
+  message: string | null;
+};
+
+export async function deletePendingUniversityRequestAction(
+  _previousState: DeleteRequestActionState,
+  formData: FormData,
+): Promise<DeleteRequestActionState> {
+  const actor = await requireSuperAdminAccess();
+
+  const result = await deletePendingUniversityRequest({
+    actorId: actor.id,
+    universityId: readStringField(formData, "universityId"),
+    password: readStringField(formData, "password"),
+  });
+
+  if (!result.ok) {
+    console.warn(JSON.stringify({ event: "university_request_delete_refused", reason: result.reason }));
+    return { status: "error", message: buildRequestDeletionErrorMessage(result.reason) };
+  }
+
+  console.info(JSON.stringify({ event: "university_request_deleted", deletedAdmins: result.deletedAdmins }));
+  revalidatePath("/approvals");
+  revalidatePath("/");
+  redirect("/approvals?status=deleted");
 }
