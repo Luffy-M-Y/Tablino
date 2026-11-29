@@ -25,6 +25,7 @@ import { getAdminProfile } from "@/lib/get-admin-profile";
 import type { AdminProfile } from "@/lib/get-admin-profile";
 import { AdminLinkCard } from "@/components/admin-ui";
 import { StudentAccessCard } from "@/components/student-access-card";
+import { UniversityOverviewCard } from "@/components/university-overview-card";
 import { getUniversityStudentAccess } from "@/lib/structure-queries";
 import { buildStudentInstallUrl } from "@/lib/student-access-link.mjs";
 import { buildQrSvgPath } from "@/lib/totp-qr.mjs";
@@ -238,59 +239,13 @@ export default async function HomePage() {
           {universities.length === 0 ? (
             <p className="text-[color:var(--color-muted-foreground)]">Aucune université enregistrée.</p>
           ) : (
-            <div className="overflow-x-auto rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] shadow-[var(--shadow-subtle)]">
-              <table className="min-w-full divide-y divide-[color:var(--color-border)] text-left text-sm">
-                <thead className="bg-[color:var(--color-background)] text-[color:var(--color-muted-foreground)] font-medium">
-                  <tr>
-                    <th scope="col" className="px-4 py-3">Université</th>
-                    <th scope="col" className="px-4 py-3">Statut</th>
-                    <th scope="col" className="px-4 py-3 text-right">Étudiants</th>
-                    <th scope="col" className="px-4 py-3 text-right">Ressources publiées</th>
-                    <th scope="col" className="px-4 py-3 text-right">Devoirs publiés</th>
-                    <th scope="col" className="px-4 py-3 text-right">Sessions ouvertes (non expirées)</th>
-                    <th scope="col" className="px-4 py-3 text-right">Dernière activité</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[color:var(--color-border)]">
-                  {universities.map((univ) => {
-                    const displayName = univ.acronym ? `${univ.name} (${univ.acronym})` : univ.name;
-                    const statusLabel = STATUS_LABELS[univ.status] ?? univ.status;
-                    const activityFormatted = univ.lastActivityAt
-                      ? new Intl.DateTimeFormat("fr-FR", {
-                          dateStyle: "short",
-                          timeStyle: "short",
-                        }).format(univ.lastActivityAt)
-                      : "—";
-
-                    return (
-                      <tr key={univ.id} className="hover:bg-[color:var(--color-background)]">
-                        <td className="px-4 py-3 font-medium text-[color:var(--color-text)]">
-                          {displayName}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                              univ.status === "active"
-                                ? "bg-emerald-100 text-emerald-800"
-                                : univ.status === "approved"
-                                  ? "bg-blue-100 text-blue-800"
-                                  : "bg-amber-100 text-amber-800"
-                            }`}
-                          >
-                            {statusLabel}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right">{univ.studentsCount}</td>
-                        <td className="px-4 py-3 text-right">{univ.publishedResourcesCount}</td>
-                        <td className="px-4 py-3 text-right">{univ.publishedAssignmentsCount}</td>
-                        <td className="px-4 py-3 text-right">{univ.openSessionsCount}</td>
-                        <td className="px-4 py-3 text-right text-[color:var(--color-muted-foreground)]">{activityFormatted}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+              {universities.map((univ) => (
+                <li key={univ.id}>
+                  <UniversityOverviewCard university={univ} />
+                </li>
+              ))}
+            </ul>
           )}
         </section>
       </AdminPage>
