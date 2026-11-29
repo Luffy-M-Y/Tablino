@@ -14,3 +14,12 @@ export function formatContactPhone(e164) {
 export function buildContactPhoneHref(e164) {
   return formatContactPhone(e164) === null ? null : `tel:${e164}`;
 }
+
+/** Adresse e-mail publique de contact. */
+export const CONTACT_EMAIL = "mytablino@gmail.com";
+
+/** Lien d'écriture ; null si l'adresse est mal formée (aucun espace, « ? », « & » ni « # »). */
+export function buildContactEmailHref(email) {
+  if (typeof email !== "string" || !/^[a-z0-9._+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(email)) return null;
+  return `mailto:${email}`;
+}
