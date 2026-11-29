@@ -1,3 +1,4 @@
+import { ScanLine } from "lucide-react";
 import { forbidden } from "next/navigation";
 import AdminPage from "@/components/admin-page";
 import { getCurrentUniversity } from "@/lib/current-university";
@@ -11,19 +12,18 @@ export default async function ScanPage() {
 
   return (
     <AdminPage
+      icon={ScanLine}
       title="Scanner un document"
       breadcrumbs={[
         { label: "Accueil", href: "/" },
         { label: "Scanner un document" },
       ]}
     >
-      <section className="rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-white p-6 shadow-[var(--shadow-subtle)]">
-        <ScanUploadForm
-          universityId={university.id}
-          programs={overview.programs}
-          cycles={overview.cycles}
-        />
-      </section>
+      <ScanUploadForm
+        universityId={university.id}
+        programs={overview.programs}
+        cycles={overview.cycles}
+      />
     </AdminPage>
   );
 }

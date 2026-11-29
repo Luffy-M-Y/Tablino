@@ -1,6 +1,8 @@
+import { GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { forbidden } from "next/navigation";
 import AdminPage from "@/components/admin-page";
+import { adminPrimaryButtonClass } from "@/components/admin-ui";
 import { getCurrentUniversity } from "@/lib/current-university";
 import { getProgramsSummary } from "@/lib/structure-queries";
 import { ProgramsSearch } from "./programs-search";
@@ -16,6 +18,7 @@ export default async function ProgramsPage({
 
   return (
     <AdminPage
+      icon={GraduationCap}
       title="Filières"
       breadcrumbs={[
         { label: "Accueil", href: "/" },
@@ -26,7 +29,7 @@ export default async function ProgramsPage({
       <ProgramsSearch universityId={universityId} programs={programs} />
       <Link
         href={`/structure/${universityId}/programs/new`}
-        className="mt-6 inline-flex rounded-[var(--radius-rounded)] bg-[color:var(--color-university-primary)] px-4 py-2 font-medium text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-university-primary)]"
+        className={`mt-6 ${adminPrimaryButtonClass}`}
       >
         Ajouter une filière
       </Link>

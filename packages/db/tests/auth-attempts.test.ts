@@ -188,6 +188,97 @@ test("RATE_LIMITS for verify_code allows 5 failures with a 15-minute window and 
   assert.equal(RATE_LIMITS.verify_code.blockMs, 900000);
 });
 
+test("RATE_LIMITS for totp_verify allows 5 failures with a 15-minute window and block", () => {
+  assert.equal(RATE_LIMITS.totp_verify.maxAttempts, 5);
+  assert.equal(RATE_LIMITS.totp_verify.windowMs, 900000);
+  assert.equal(RATE_LIMITS.totp_verify.blockMs, 900000);
+});
+
+test("RATE_LIMITS for login_ip allows 20 failures per 15 minutes then blocks for 15 minutes", () => {
+  assert.equal(RATE_LIMITS.login_ip.maxAttempts, 20);
+  assert.equal(RATE_LIMITS.login_ip.windowMs, 900000);
+  assert.equal(RATE_LIMITS.login_ip.blockMs, 900000);
+});
+
+test("RATE_LIMITS for search_ip allows 30 searches per 15 minutes then blocks for 15 minutes", () => {
+  assert.equal(RATE_LIMITS.search_ip.maxAttempts, 30);
+  assert.equal(RATE_LIMITS.search_ip.windowMs, 900000);
+  assert.equal(RATE_LIMITS.search_ip.blockMs, 900000);
+});
+
+test("hashAttemptKey HMACs search IP identifiers, separated from login IP, and requires the auth secret", () => {
+  const originalSecret = process.env.NEXTAUTH_SECRET;
+  process.env.NEXTAUTH_SECRET = "test-nextauth-secret-at-least-16";
+  try {
+    const hash = hashAttemptKey("search_ip", "203.0.113.10");
+    assert.equal(hash.length, 64);
+    assert.equal(hash, hashAttemptKey("search_ip", "203.0.113.10"));
+    assert.notEqual(hash, hashAttemptKey("login_ip", "203.0.113.10"));
+    delete process.env.NEXTAUTH_SECRET;
+    assert.throws(() => hashAttemptKey("search_ip", "203.0.113.10"));
+  } finally {
+    if (originalSecret === undefined) {
+      delete process.env.NEXTAUTH_SECRET;
+    } else {
+      process.env.NEXTAUTH_SECRET = originalSecret;
+    }
+  }
+});
+
+test("RATE_LIMITS for signup_ip allows 10 signups per hour then blocks for one hour", () => {
+  assert.equal(RATE_LIMITS.signup_ip.maxAttempts, 10);
+  assert.equal(RATE_LIMITS.signup_ip.windowMs, 3600000);
+  assert.equal(RATE_LIMITS.signup_ip.blockMs, 3600000);
+});
+
+test("hashAttemptKey HMACs signup IP identifiers, separated from other IP limits, and requires the auth secret", () => {
+  const originalSecret = process.env.NEXTAUTH_SECRET;
+  process.env.NEXTAUTH_SECRET = "test-nextauth-secret-at-least-16";
+  try {
+    const hash = hashAttemptKey("signup_ip", "203.0.113.10");
+    assert.equal(hash.length, 64);
+    assert.equal(hash, hashAttemptKey("signup_ip", "203.0.113.10"));
+    assert.notEqual(hash, hashAttemptKey("login_ip", "203.0.113.10"));
+    assert.notEqual(hash, hashAttemptKey("search_ip", "203.0.113.10"));
+    delete process.env.NEXTAUTH_SECRET;
+    assert.throws(() => hashAttemptKey("signup_ip", "203.0.113.10"));
+  } finally {
+    if (originalSecret === undefined) {
+      delete process.env.NEXTAUTH_SECRET;
+    } else {
+      process.env.NEXTAUTH_SECRET = originalSecret;
+    }
+  }
+});
+
+test("hashAttemptKey HMACs login IP identifiers and requires the auth secret", () => {
+  const originalSecret = process.env.NEXTAUTH_SECRET;
+  process.env.NEXTAUTH_SECRET = "test-nextauth-secret-at-least-16";
+  try {
+    const hash = hashAttemptKey("login_ip", "203.0.113.10");
+    assert.equal(hash.length, 64);
+    assert.notEqual(hash, "203.0.113.10");
+    assert.equal(hash, hashAttemptKey("login_ip", "203.0.113.10"));
+    assert.notEqual(hash, hashAttemptKey("login_ip", "203.0.113.11"));
+  } finally {
+    if (originalSecret === undefined) {
+      delete process.env.NEXTAUTH_SECRET;
+    } else {
+      process.env.NEXTAUTH_SECRET = originalSecret;
+    }
+  }
+});
+
+test("hashAttemptKey rejects login IP hashing when the auth secret is missing", () => {
+  const originalSecret = process.env.NEXTAUTH_SECRET;
+  delete process.env.NEXTAUTH_SECRET;
+  try {
+    assert.throws(() => hashAttemptKey("login_ip", "203.0.113.10"));
+  } finally {
+    if (originalSecret !== undefined) process.env.NEXTAUTH_SECRET = originalSecret;
+  }
+});
+
 test("hashAttemptKey separates verify_code from login", () => {
   assert.notEqual(hashAttemptKey("verify_code", identifier), hashAttemptKey(action, identifier));
 });

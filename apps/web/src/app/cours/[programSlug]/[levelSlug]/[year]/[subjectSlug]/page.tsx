@@ -11,6 +11,8 @@ import {
   getResourcesBySubject,
 } from "@/lib/queries";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
+import { DownloadButton } from "@/components/ui/DownloadButton";
+import { formatFileSize } from "@/lib/file-size.mjs";
 import { StepIndicator } from "@/components/ui/StepIndicator";
 import { PageHero, mutedClass, primaryButtonClass, cardClass } from "@/components/ui/kit";
 
@@ -78,13 +80,14 @@ export default async function CoursRessourcesPage({
       </p>
 
       {resources.length === 0 ? (
-        <p className={`text-sm ${mutedClass} py-8 text-center`}>
+        <p className={`rounded-[1.25rem] border-2 border-dashed border-[color:var(--color-border)] bg-white/60 px-6 py-12 text-center text-sm ${mutedClass}`}>
           Aucune ressource disponible pour cette mati&egrave;re.
         </p>
       ) : (
         <div className="flex flex-col gap-3">
           {resources.map((r) => {
             const title = r.title.replace(/^\[.*?\]\s*/, "") || r.title;
+            const fileSize = formatFileSize(r.fileSizeBytes);
             const safeUrl = r.externalUrl && /^https?:\/\//i.test(r.externalUrl) ? r.externalUrl : null;
 
             return (
@@ -96,7 +99,7 @@ export default async function CoursRessourcesPage({
                   <p className="font-medium text-[color:var(--color-text)] truncate">{title}</p>
                   <p className={`text-xs ${mutedClass} mt-0.5`}>
                     {FORMAT_LABELS[r.format] ?? r.format}
-                    {r.fileSizeBytes ? ` \u00b7 ${Math.round(r.fileSizeBytes / 1024)} Ko` : ""}
+                    {fileSize ? ` \u00b7 ${fileSize}` : ""}
                   </p>
                 </div>
 
@@ -106,11 +109,13 @@ export default async function CoursRessourcesPage({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Ouvrir ${title}`}
-                    className={`${primaryButtonClass} w-auto inline-flex items-center justify-center gap-1.5 shrink-0`}
+                    className={`${primaryButtonClass} !w-auto inline-flex items-center justify-center gap-1.5 shrink-0`}
                   >
                     <ExternalLink size={15} aria-hidden="true" />
                     Ouvrir
                   </a>
+                ) : r.fileKey ? (
+                  <DownloadButton href={`/fichiers/${r.id}`} title={title} />
                 ) : (
                   <div
                     aria-disabled="true"

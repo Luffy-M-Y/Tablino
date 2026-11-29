@@ -1,15 +1,22 @@
 import {
-  pgTable, uuid, varchar, text, timestamp, pgEnum, integer, boolean,
-  unique, uniqueIndex, index, foreignKey, check, primaryKey,
+  pgTable, uuid, varchar, text, timestamp, pgEnum, integer, boolean, bigint,
+  unique, uniqueIndex, index, foreignKey, check, primaryKey, customType,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
 
-export const roleEnum = pgEnum("role", ["super_admin", "university_admin", "student"]);
+export const roleEnum = pgEnum("role", [
+  "super_admin",
+  "super_admin_editor",
+  "super_admin_lector",
+  "university_admin",
+  "student",
+]);
 export const statusEnum = pgEnum("status", ["draft", "published"]);
 export const universityStatusEnum = pgEnum("university_status", ["pending", "approved", "active"]);
-export const planEnum = pgEnum("plan", ["premium_pro", "premium_pro_max"]);
+export const universityVisibilityEnum = pgEnum("university_visibility", ["private", "public"]);
+export const planEnum = pgEnum("plan", ["premium_pro"]);
 export const resourceFormatEnum = pgEnum("resource_format", [
   "pdf", "video", "audio", "docx", "pptx", "link", "other",
 ]);
@@ -25,8 +32,33 @@ export const universities = pgTable("universities", {
   status: universityStatusEnum("status").default("active").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   revenueShareBps: integer("revenue_share_bps").default(3000).notNull(),
+  visibility: universityVisibilityEnum("visibility").default("private").notNull(),
+  locality: varchar("locality", { length: 60 }),
+  // Retirée du tableau de bord du siège (corbeille) ; aucune autre conséquence.
+  dashboardHiddenAt: timestamp("dashboard_hidden_at"),
 }, (t) => [
   check("universities_revenue_share_check", sql.raw("revenue_share_bps >= 0 AND revenue_share_bps <= 10000")),
+  check("universities_active_slug_format_check", sql.raw("status <> 'active' OR slug ~ '^[a-z0-9]([a-z0-9-]{0,55}[a-z0-9])?$'")),
+  check("universities_locality_not_blank_check", sql.raw("locality IS NULL OR length(btrim(locality)) > 0")),
+]).enableRLS();
+
+// Octets bruts (PostgreSQL bytea).
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType() {
+    return "bytea";
+  },
+});
+
+// Logo facultatif d'une université : WebP réencodé côté serveur (256 px, sans
+// métadonnées). Table séparée pour ne jamais charger les octets avec l'université.
+export const universityLogos = pgTable("university_logos", {
+  universityId: uuid("university_id")
+    .primaryKey()
+    .references(() => universities.id, { onDelete: "cascade" }),
+  image: bytea("image").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, () => [
+  check("university_logos_image_size_check", sql.raw("octet_length(image) BETWEEN 1 AND 262144")),
 ]).enableRLS();
 
 export const universityPayoutDetails = pgTable("university_payout_details", {
@@ -304,11 +336,267 @@ export const users = pgTable("users", {
 }, (t) => [
   index("users_university_idx").on(t.universityId),
   uniqueIndex("users_email_lower_unique").on(sql`lower(${t.email})`),
+  uniqueIndex("users_single_super_admin_uq")
+    .on(t.role)
+    .where(sql`${t.role} = 'super_admin'`),
   check(
     "users_role_university_scope_check",
-    sql`(${t.role} = 'super_admin' AND ${t.universityId} IS NULL) OR (${t.role} <> 'super_admin' AND ${t.universityId} IS NOT NULL)`,
+    sql`(${t.role}::text IN ('super_admin', 'super_admin_editor', 'super_admin_lector') AND ${t.universityId} IS NULL) OR (${t.role}::text NOT IN ('super_admin', 'super_admin_editor', 'super_admin_lector') AND ${t.universityId} IS NOT NULL)`,
   ),
   check("users_trial_pair_check", sql.raw("(trial_started_at IS NULL) = (trial_ends_at IS NULL)")),
+]).enableRLS();
+
+export const adminInvitations = pgTable("admin_invitations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: varchar("email", { length: 255 }).notNull(),
+  tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+  role: roleEnum("role").notNull(),
+  invitedByUserId: uuid("invited_by_user_id")
+    .references(() => users.id, { onDelete: "restrict" })
+    .notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  consumedAt: timestamp("consumed_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  acceptedUserId: uuid("accepted_user_id")
+    .references(() => users.id, { onDelete: "set null" }),
+}, (t) => [
+  check(
+    "admin_invitations_role_check",
+    sql`${t.role}::text IN ('super_admin_editor', 'super_admin_lector')`,
+  ),
+  check(
+    "admin_invitations_email_normalized_check",
+    sql`(${t.email} = lower(btrim(${t.email})))`,
+  ),
+  check(
+    "admin_invitations_token_hash_check",
+    sql`(${t.tokenHash} ~ '^[0-9a-f]{64}$')`,
+  ),
+  check(
+    "admin_invitations_acceptance_check",
+    sql`(${t.acceptedUserId} IS NULL OR ${t.consumedAt} IS NOT NULL)`,
+  ),
+  uniqueIndex("admin_invitations_token_hash_uq").on(t.tokenHash),
+  uniqueIndex("admin_invitations_accepted_user_uq").on(t.acceptedUserId),
+  uniqueIndex("admin_invitations_pending_email_uq")
+    .on(sql`lower(${t.email})`)
+    .where(sql`${t.consumedAt} IS NULL AND ${t.revokedAt} IS NULL`),
+  index("admin_invitations_expires_at_idx").on(t.expiresAt),
+]).enableRLS();
+
+export const adminInvitationAudit = pgTable("admin_invitation_audit", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  invitationId: uuid("invitation_id")
+    .references(() => adminInvitations.id, { onDelete: "set null" }),
+  invitedByUserId: uuid("invited_by_user_id")
+    .references(() => users.id, { onDelete: "restrict" })
+    .notNull(),
+  inviterEmail: varchar("inviter_email", { length: 255 }).notNull(),
+  invitedEmail: varchar("invited_email", { length: 255 }).notNull(),
+  role: roleEnum("role").notNull(),
+  clientIp: varchar("client_ip", { length: 64 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (t) => [
+  uniqueIndex("admin_invitation_audit_invitation_uq").on(t.invitationId),
+  index("admin_invitation_audit_inviter_created_idx").on(t.invitedByUserId, t.createdAt),
+  index("admin_invitation_audit_expires_at_idx").on(t.expiresAt),
+  check(
+    "admin_invitation_audit_role_check",
+    sql`${t.role}::text IN ('super_admin_editor', 'super_admin_lector')`,
+  ),
+]).enableRLS();
+
+export const adminInvitationCodes = pgTable("admin_invitation_codes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  invitationId: uuid("invitation_id")
+    .references(() => adminInvitations.id, { onDelete: "cascade" })
+    .notNull(),
+  codeHash: varchar("code_hash", { length: 64 }).notNull(),
+  passwordHash: varchar("password_hash", { length: 255 }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  attempts: integer("attempts").default(0).notNull(),
+  sentAt: timestamp("sent_at", { withTimezone: true }).defaultNow().notNull(),
+  consumedAt: timestamp("consumed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex("admin_invitation_codes_invitation_uq").on(t.invitationId),
+  check(
+    "admin_invitation_codes_attempts_check",
+    sql.raw("attempts >= 0 AND attempts <= 5"),
+  ),
+]).enableRLS();
+
+export const adminInvitationAlertOutbox = pgTable("admin_invitation_alert_outbox", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  auditId: uuid("audit_id")
+    .references(() => adminInvitationAudit.id, { onDelete: "cascade" })
+    .notNull(),
+  recipientEmail: varchar("recipient_email", { length: 255 }).notNull(),
+  status: varchar("status", { length: 16 }).default("pending").notNull(),
+  attempts: integer("attempts").default(0).notNull(),
+  nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull(),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (t) => [
+  uniqueIndex("admin_invitation_alert_outbox_audit_recipient_uq")
+    .on(t.auditId, t.recipientEmail),
+  index("admin_invitation_alert_outbox_due_idx").on(t.status, t.nextAttemptAt),
+  index("admin_invitation_alert_outbox_expires_at_idx").on(t.expiresAt),
+  check(
+    "admin_invitation_alert_outbox_status_check",
+    sql.raw("status IN ('pending', 'processing', 'sent', 'failed')"),
+  ),
+  check(
+    "admin_invitation_alert_outbox_attempts_check",
+    sql.raw("attempts >= 0 AND attempts <= 3"),
+  ),
+]).enableRLS();
+
+export const adminRevocationAudit = pgTable("admin_revocation_audit", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  revokedUserId: uuid("revoked_user_id")
+    .references(() => users.id, { onDelete: "set null" }),
+  revokedByUserId: uuid("revoked_by_user_id")
+    .references(() => users.id, { onDelete: "set null" }),
+  revokedEmail: varchar("revoked_email", { length: 255 }).notNull(),
+  revokerEmail: varchar("revoker_email", { length: 255 }).notNull(),
+  revokedRole: roleEnum("revoked_role").notNull(),
+  revokerRole: roleEnum("revoker_role").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (t) => [
+  index("admin_revocation_audit_revoker_created_idx").on(t.revokedByUserId, t.createdAt),
+  index("admin_revocation_audit_expires_at_idx").on(t.expiresAt),
+  check(
+    "admin_revocation_audit_revoked_role_check",
+    sql`${t.revokedRole}::text IN ('super_admin_editor', 'super_admin_lector')`,
+  ),
+  check(
+    "admin_revocation_audit_revoker_role_check",
+    sql`${t.revokerRole}::text IN ('super_admin', 'super_admin_editor')`,
+  ),
+]).enableRLS();
+
+export const adminRevocationAlertOutbox = pgTable("admin_revocation_alert_outbox", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  auditId: uuid("audit_id")
+    .references(() => adminRevocationAudit.id, { onDelete: "cascade" })
+    .notNull(),
+  recipientEmail: varchar("recipient_email", { length: 255 }).notNull(),
+  status: varchar("status", { length: 16 }).default("pending").notNull(),
+  attempts: integer("attempts").default(0).notNull(),
+  nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull(),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (t) => [
+  uniqueIndex("admin_revocation_alert_outbox_audit_recipient_uq")
+    .on(t.auditId, t.recipientEmail),
+  index("admin_revocation_alert_outbox_due_idx").on(t.status, t.nextAttemptAt),
+  index("admin_revocation_alert_outbox_expires_at_idx").on(t.expiresAt),
+  check(
+    "admin_revocation_alert_outbox_status_check",
+    sql.raw("status IN ('pending', 'processing', 'sent', 'failed')"),
+  ),
+  check(
+    "admin_revocation_alert_outbox_attempts_check",
+    sql.raw("attempts >= 0 AND attempts <= 3"),
+  ),
+]).enableRLS();
+
+export const adminInvitationOauthTransactions = pgTable("admin_invitation_oauth_transactions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  invitationId: uuid("invitation_id")
+    .references(() => adminInvitations.id, { onDelete: "cascade" })
+    .notNull(),
+  startTicketHash: varchar("start_ticket_hash", { length: 64 }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  startConsumedAt: timestamp("start_consumed_at", { withTimezone: true }),
+  pendingUserId: uuid("pending_user_id")
+    .references(() => users.id, { onDelete: "cascade" }),
+  transferCodeHash: varchar("transfer_code_hash", { length: 64 }),
+  transferExpiresAt: timestamp("transfer_expires_at", { withTimezone: true }),
+  transferConsumedAt: timestamp("transfer_consumed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex("admin_invitation_oauth_start_ticket_hash_uq").on(t.startTicketHash),
+  uniqueIndex("admin_invitation_oauth_transfer_code_hash_uq")
+    .on(t.transferCodeHash)
+    .where(sql`${t.transferCodeHash} IS NOT NULL`),
+  index("admin_invitation_oauth_invitation_expires_idx").on(t.invitationId, t.expiresAt),
+  check(
+    "admin_invitation_oauth_start_ticket_hash_check",
+    sql`${t.startTicketHash} ~ '^[0-9a-f]{64}$'`,
+  ),
+  check(
+    "admin_invitation_oauth_transfer_code_hash_check",
+    sql`${t.transferCodeHash} IS NULL OR ${t.transferCodeHash} ~ '^[0-9a-f]{64}$'`,
+  ),
+  check(
+    "admin_invitation_oauth_transfer_state_check",
+    sql`(${t.transferCodeHash} IS NULL AND ${t.transferExpiresAt} IS NULL AND ${t.transferConsumedAt} IS NULL) OR (${t.transferCodeHash} IS NOT NULL AND ${t.transferExpiresAt} IS NOT NULL AND ${t.pendingUserId} IS NOT NULL)`,
+  ),
+  check(
+    "admin_invitation_oauth_pending_user_state_check",
+    sql`${t.pendingUserId} IS NULL OR ${t.startConsumedAt} IS NOT NULL`,
+  ),
+]).enableRLS();
+
+export const adminSuperLoginOauthTransactions = pgTable("admin_super_login_oauth_transactions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  startTicketHash: varchar("start_ticket_hash", { length: 64 }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  startConsumedAt: timestamp("start_consumed_at", { withTimezone: true }),
+  userId: uuid("user_id")
+    .references(() => users.id, { onDelete: "cascade" }),
+  transferCodeHash: varchar("transfer_code_hash", { length: 64 }),
+  transferExpiresAt: timestamp("transfer_expires_at", { withTimezone: true }),
+  transferConsumedAt: timestamp("transfer_consumed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex("admin_super_login_oauth_start_ticket_hash_uq").on(t.startTicketHash),
+  uniqueIndex("admin_super_login_oauth_transfer_code_hash_uq")
+    .on(t.transferCodeHash)
+    .where(sql`${t.transferCodeHash} IS NOT NULL`),
+  index("admin_super_login_oauth_expires_at_idx").on(t.expiresAt),
+  check(
+    "admin_super_login_oauth_start_ticket_hash_check",
+    sql`${t.startTicketHash} ~ '^[0-9a-f]{64}$'`,
+  ),
+  check(
+    "admin_super_login_oauth_transfer_code_hash_check",
+    sql`${t.transferCodeHash} IS NULL OR ${t.transferCodeHash} ~ '^[0-9a-f]{64}$'`,
+  ),
+  check(
+    "admin_super_login_oauth_transfer_state_check",
+    sql`(${t.transferCodeHash} IS NULL AND ${t.transferExpiresAt} IS NULL AND ${t.transferConsumedAt} IS NULL) OR (${t.transferCodeHash} IS NOT NULL AND ${t.transferExpiresAt} IS NOT NULL AND ${t.userId} IS NOT NULL)`,
+  ),
+  check(
+    "admin_super_login_oauth_user_state_check",
+    sql`${t.userId} IS NULL OR ${t.startConsumedAt} IS NOT NULL`,
+  ),
+]).enableRLS();
+
+export const adminGoogleAuthContexts = pgTable("admin_google_auth_contexts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  providerAccountId: varchar("provider_account_id", { length: 255 }).notNull(),
+  surface: varchar("surface", { length: 16 }).notNull(),
+  email: varchar("email", { length: 255 }).notNull(),
+  universityId: uuid("university_id")
+    .references(() => universities.id, { onDelete: "cascade" }),
+  at: timestamp("at", { withTimezone: true }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex("admin_google_auth_contexts_account_surface_uq").on(t.providerAccountId, t.surface),
+  index("admin_google_auth_contexts_expires_at_idx").on(t.expiresAt),
+  check(
+    "admin_google_auth_contexts_surface_check",
+    sql.raw("surface IN ('admin', 'web')"),
+  ),
 ]).enableRLS();
 
 export const emailVerificationCodes = pgTable("email_verification_codes", {
@@ -327,6 +615,22 @@ export const emailVerificationCodes = pgTable("email_verification_codes", {
   check("email_verification_codes_attempts_check", sql.raw("attempts >= 0")),
 ]).enableRLS();
 
+export const passwordResetCodes = pgTable("password_reset_codes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .references(() => users.id, { onDelete: "cascade" })
+    .notNull(),
+  codeHash: text("code_hash").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  attempts: integer("attempts").default(0).notNull(),
+  sentAt: timestamp("sent_at", { withTimezone: true }).defaultNow().notNull(),
+  consumedAt: timestamp("consumed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex("password_reset_codes_user_id_uq").on(t.userId),
+  check("password_reset_codes_attempts_check", sql.raw("attempts >= 0")),
+]).enableRLS();
+
 export const authAttempts = pgTable("auth_attempts", {
   id: uuid("id").primaryKey().defaultRandom(),
   keyHash: varchar("key_hash", { length: 64 }).notNull(),
@@ -337,6 +641,35 @@ export const authAttempts = pgTable("auth_attempts", {
 }, (t) => [
   uniqueIndex("auth_attempts_key_hash_uq").on(t.keyHash),
   check("auth_attempts_attempts_check", sql.raw("attempts >= 0")),
+]).enableRLS();
+
+export const oauthStartTickets = pgTable("oauth_start_tickets", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  universityId: uuid("university_id")
+    .references(() => universities.id, { onDelete: "cascade" })
+    .notNull(),
+  ticketHash: varchar("ticket_hash", { length: 64 }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  consumedAt: timestamp("consumed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex("oauth_start_tickets_ticket_hash_uq").on(t.ticketHash),
+]).enableRLS();
+
+export const oauthTransferCodes = pgTable("oauth_transfer_codes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  universityId: uuid("university_id")
+    .references(() => universities.id, { onDelete: "cascade" })
+    .notNull(),
+  userId: uuid("user_id")
+    .references(() => users.id, { onDelete: "cascade" })
+    .notNull(),
+  codeHash: varchar("code_hash", { length: 64 }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  consumedAt: timestamp("consumed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex("oauth_transfer_codes_code_hash_uq").on(t.codeHash),
 ]).enableRLS();
 
 // ─── Auth.js tables ───────────────────────────────────────────────────────────
@@ -370,6 +703,64 @@ export const sessions = pgTable("sessions", {
   expires: timestamp("expires").notNull(),
 }, (t) => [
   index("sessions_user_idx").on(t.userId),
+]).enableRLS();
+
+// ─── 2FA TOTP des admins ──────────────────────────────────────────────────────
+
+// Secret chiffré (AES-256-GCM, TOTP_ENCRYPTION_KEY). enabledAt nul = activation en cours.
+// lastUsedStep : dernier pas TOTP accepté (anti-rejeu).
+export const adminTotp = pgTable("admin_totp", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  secretEncrypted: text("secret_encrypted").notNull(),
+  // Changement de téléphone : nouveau secret chiffré en attente de confirmation (le secret actif reste valable).
+  pendingSecretEncrypted: text("pending_secret_encrypted"),
+  enabledAt: timestamp("enabled_at"),
+  lastUsedStep: bigint("last_used_step", { mode: "number" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}).enableRLS();
+
+// Codes de secours à usage unique : empreinte SHA-256 seulement.
+export const adminTotpRecoveryCodes = pgTable("admin_totp_recovery_codes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .references(() => users.id, { onDelete: "cascade" })
+    .notNull(),
+  codeHash: varchar("code_hash", { length: 64 }).notNull(),
+  usedAt: timestamp("used_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => [
+  // Index unique (user_id, code_hash) : sert aussi aux recherches par user_id.
+  unique("admin_totp_recovery_codes_user_hash_uq").on(t.userId, t.codeHash),
+]).enableRLS();
+
+// Journal des remises à zéro de la 2FA (12 mois) : par le super admin (admin) ou par script (chef).
+export const adminTotpResetAudit = pgTable("admin_totp_reset_audit", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  targetUserId: uuid("target_user_id")
+    .references(() => users.id, { onDelete: "set null" }),
+  actorUserId: uuid("actor_user_id")
+    .references(() => users.id, { onDelete: "set null" }),
+  targetEmail: varchar("target_email", { length: 255 }).notNull(),
+  actorEmail: varchar("actor_email", { length: 255 }),
+  targetRole: roleEnum("target_role").notNull(),
+  actorRole: roleEnum("actor_role"),
+  source: varchar("source", { length: 10 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (t) => [
+  index("admin_totp_reset_audit_target_created_idx").on(t.targetUserId, t.createdAt),
+  index("admin_totp_reset_audit_expires_at_idx").on(t.expiresAt),
+  check(
+    "admin_totp_reset_audit_target_role_check",
+    sql`${t.targetRole}::text IN ('super_admin', 'super_admin_editor', 'super_admin_lector', 'university_admin')`,
+  ),
+  check(
+    "admin_totp_reset_audit_source_check",
+    sql`(${t.source} = 'admin' AND ${t.actorRole}::text = 'super_admin' AND ${t.actorEmail} IS NOT NULL AND ${t.targetRole}::text <> 'super_admin') OR (${t.source} = 'script' AND ${t.actorRole} IS NULL AND ${t.actorUserId} IS NULL AND ${t.actorEmail} IS NULL AND ${t.targetRole}::text = 'super_admin')`,
+  ),
 ]).enableRLS();
 
 export const verificationTokens = pgTable("verification_tokens", {

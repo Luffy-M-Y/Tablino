@@ -1,11 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { startTrial } from "@tablino/db";
-import { forbidden, redirect } from "next/navigation";
+import { forbidden } from "next/navigation";
 import { requireStudentSession } from "@/lib/authorization";
 
-type TrialActionState = { message: string | null };
+type TrialActionState = { message: string | null; redirectTo?: "/" };
 
 export async function startTrialAction(
   _previousState: TrialActionState,
@@ -16,8 +15,9 @@ export async function startTrialAction(
 
   const result = await startTrial(user.universityId, user.id);
   if (result.ok) {
-    revalidatePath("/", "layout");
-    redirect("/");
+    // Pas de revalidatePath : il re-rendrait la page avant la redirection et démonterait
+    // TrialForm (useEffect jamais exécuté). window.location.assign recharge tout.
+    return { message: null, redirectTo: "/" };
   }
 
   switch (result.reason) {

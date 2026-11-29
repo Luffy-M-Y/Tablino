@@ -1,9 +1,17 @@
 import { eq, sql } from "drizzle-orm";
 import * as schema from "../src/schema";
+import { hashPassword, isPasswordValid } from "../src/password";
 import { normalizeEmail, openProvisioningDatabase } from "./_provisioning";
+import { readHiddenPassword } from "./_hidden-password";
 
 async function main() {
   const email = normalizeEmail(process.argv[2]);
+  const password = await readHiddenPassword("Mot de passe super_admin : ");
+  const confirmation = await readHiddenPassword("Confirmez le mot de passe : ");
+  if (!isPasswordValid(password) || password !== confirmation) {
+    throw new Error("Mot de passe invalide ou confirmation différente.");
+  }
+  const passwordHash = hashPassword(password);
   const { db, pool } = openProvisioningDatabase();
   let createdId: string;
 
@@ -25,6 +33,7 @@ async function main() {
         email,
         role: "super_admin",
         universityId: null,
+        passwordHash,
       }).returning({ id: schema.users.id });
       if (!created) throw new Error("Création impossible.");
       return created.id;

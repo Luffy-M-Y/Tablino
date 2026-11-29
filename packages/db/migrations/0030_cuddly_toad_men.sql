@@ -1,0 +1,1 @@
+ALTER TABLE "admin_totp" ADD COLUMN "pending_secret_encrypted" text;

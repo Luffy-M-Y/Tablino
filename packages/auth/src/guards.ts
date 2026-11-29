@@ -1,10 +1,17 @@
 export type AuthSurface = "web" | "admin";
-export type GuardRole = "super_admin" | "university_admin" | "student";
+export type GuardRole =
+  | "super_admin"
+  | "super_admin_editor"
+  | "super_admin_lector"
+  | "university_admin"
+  | "student";
 
 export type GuardUser = {
   id: string;
   role: GuardRole;
   universityId: string | null;
+  universityName?: string | null;
+  universityAcronym?: string | null;
   universityStatus: "pending" | "approved" | "active" | null;
   revokedAt: Date | null;
   trialEndsAt: Date | null;
@@ -35,7 +42,7 @@ type GuardDependencies = {
 
 const surfaceRoles: Record<AuthSurface, readonly GuardRole[]> = {
   web: ["student"],
-  admin: ["super_admin", "university_admin"],
+  admin: ["super_admin", "super_admin_editor", "super_admin_lector", "university_admin"],
 };
 
 export function createAuthGuards(dependencies: GuardDependencies) {
@@ -47,6 +54,7 @@ export function createAuthGuards(dependencies: GuardDependencies) {
     // Role and university scope always come from the current database row.
     const user = await dependencies.readUser(userId);
     if (!user) throw new SessionRequiredError();
+    if (user.revokedAt !== null) throw new AuthorizationDeniedError();
     return user;
   }
 
@@ -79,7 +87,7 @@ export function createAuthGuards(dependencies: GuardDependencies) {
     ) {
       throw new AuthorizationDeniedError();
     }
-    if (user.role === "super_admin") return user;
+    if (user.role === "super_admin" || user.role === "super_admin_editor") return user;
 
     if (user.role === "university_admin" && user.universityId === universityId) return user;
     if (surface === "web" && user.role === "student" && user.universityId === universityId) return user;

@@ -3,11 +3,11 @@ import "server-only";
 import { and, asc, count, db, eq, schema } from "@tablino/db";
 import {
   AuthorizationDeniedError,
-  requireRole,
   requireUniversityAccess,
   SessionRequiredError,
 } from "@tablino/auth";
 import { forbidden, redirect } from "next/navigation";
+import { requireAdminPermission } from "@/lib/authorization";
 import { buildCycleSections } from "./structure-view.mjs";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -18,9 +18,9 @@ function handleGuardError(error: unknown): never {
   throw error;
 }
 
-async function requireSuperAdmin() {
+async function requireGlobalAdmin() {
   try {
-    return await requireRole("admin", ["super_admin"]);
+    return await requireAdminPermission("globalStructure");
   } catch (error) {
     return handleGuardError(error);
   }
@@ -28,7 +28,7 @@ async function requireSuperAdmin() {
 
 async function requireUniversityAdminAccess(universityId: string) {
   try {
-    await requireRole("admin", ["super_admin", "university_admin"]);
+    await requireAdminPermission("structure");
     await requireUniversityAccess("admin", universityId);
     if (!UUID_PATTERN.test(universityId)) throw new AuthorizationDeniedError();
   } catch (error) {
@@ -36,8 +36,19 @@ async function requireUniversityAdminAccess(universityId: string) {
   }
 }
 
+/** Accès étudiants (carte QR de l'accueil) : nom, slug et statut de l'université de l'admin. */
+export async function getUniversityStudentAccess(universityId: string) {
+  await requireUniversityAdminAccess(universityId);
+  const [university] = await db.select({
+    name: schema.universities.name,
+    slug: schema.universities.slug,
+    status: schema.universities.status,
+  }).from(schema.universities).where(eq(schema.universities.id, universityId)).limit(1);
+  return university ?? null;
+}
+
 export async function getStructureUniversities() {
-  await requireSuperAdmin();
+  await requireGlobalAdmin();
   return db.select({
     id: schema.universities.id,
     name: schema.universities.name,

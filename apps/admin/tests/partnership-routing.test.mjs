@@ -42,6 +42,25 @@ test("resolvePartnershipRoute routes super admin to home", () => {
   );
 });
 
+test("resolvePartnershipRoute forbids super_admin_editor and super_admin_lector", () => {
+  assert.equal(
+    resolvePartnershipRoute({
+      hasSession: true,
+      role: "super_admin_editor",
+      status: "approved",
+    }),
+    "forbidden",
+  );
+  assert.equal(
+    resolvePartnershipRoute({
+      hasSession: true,
+      role: "super_admin_lector",
+      status: "approved",
+    }),
+    "forbidden",
+  );
+});
+
 test("resolvePartnershipRoute blocks non-admin roles with forbidden", () => {
   assert.equal(
     resolvePartnershipRoute({ hasSession: true, role: "student" }),
@@ -56,4 +75,3 @@ test("resolvePartnershipRoute blocks non-admin roles with forbidden", () => {
     "forbidden",
   );
 });
-

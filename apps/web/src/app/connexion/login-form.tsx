@@ -1,11 +1,20 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { errorClass, inputClass, labelClass, primaryButtonClass } from "@/components/ui/kit";
+import { TurnstileField } from "@/components/auth/TurnstileField";
 import { loginAction } from "./actions";
+import { PendingLabel } from "@/components/ui/PendingLabel";
 
-export function LoginForm() {
+export function LoginForm({ defaultEmail }: { defaultEmail?: string } = {}) {
   const [state, action, pending] = useActionState(loginAction, { message: null });
+  const [turnstileToken, setTurnstileToken] = useState("");
+
+  useEffect(() => {
+    if (state.redirectTo) {
+      window.location.assign(state.redirectTo);
+    }
+  }, [state.redirectTo]);
 
   return (
     <form action={action} className="space-y-4">
@@ -19,6 +28,7 @@ export function LoginForm() {
           type="email"
           autoComplete="email"
           required
+          defaultValue={defaultEmail}
           className={inputClass}
         />
       </div>
@@ -35,12 +45,18 @@ export function LoginForm() {
           className={inputClass}
         />
       </div>
+      <TurnstileField
+        action="login"
+        onTokenChange={setTurnstileToken}
+        resetKey={state}
+      />
       <button
+        aria-busy={pending}
         type="submit"
-        disabled={pending}
+        disabled={pending || !turnstileToken}
         className={primaryButtonClass}
       >
-        Se connecter
+        <PendingLabel pending={pending} pendingText="Connexion en cours…">Se connecter</PendingLabel>
       </button>
       {state.message !== null ? (
         <p className={errorClass} role="alert">{state.message}</p>

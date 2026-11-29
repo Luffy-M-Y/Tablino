@@ -1,13 +1,13 @@
 "use server";
 
 import {
+  createAdmin2faPendingToken,
+  getAdmin2faPendingCookieConfig,
   getEmailVerificationCookieConfig,
-  getSessionCookieConfig,
   verifyEmailVerificationToken,
 } from "@tablino/auth";
 import {
   checkRateLimit,
-  createStudentSession,
   getStudentEmailById,
   issueEmailVerificationCode,
   recordFailure,
@@ -15,9 +15,13 @@ import {
   verifyEmailCode,
 } from "@tablino/db";
 import { sendVerificationEmail } from "@tablino/email";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getAdminHostContext } from "@/lib/admin-host-context";
 import { notifySuperAdminOfPendingUniversity } from "@/lib/university-approval-alert";
+import { getUniversityAdminAccount, getUniversityAdminLoginUrl } from "@/lib/university-admin-account";
+import { resolveUniversityAdminHost } from "@/lib/university-admin-host.mjs";
+import { TURNSTILE_ERROR_MESSAGE, verifyTurnstileForm } from "@/lib/turnstile";
 
 export type VerificationActionState = { message: string | null };
 
@@ -41,6 +45,10 @@ export async function verifyCodeAction(
   _previousState: VerificationActionState,
   formData: FormData,
 ): Promise<VerificationActionState> {
+  if (!(await verifyTurnstileForm(formData, "email_verify"))) {
+    return { message: TURNSTILE_ERROR_MESSAGE };
+  }
+
   const userId = await readUserId();
   if (userId === null) {
     return { message: "Lien expiré. Recommencez votre inscription ou connectez-vous." };
@@ -64,25 +72,47 @@ export async function verifyCodeAction(
 
   await resetAttempts("verify_code", userId);
   await notifySuperAdminOfPendingUniversity(userId);
-  const session = await createStudentSession(userId);
-  const sessionCookieConfig = getSessionCookieConfig("admin");
   const verificationCookieConfig = getEmailVerificationCookieConfig();
   const cookieStore = await cookies();
-  cookieStore.set(sessionCookieConfig.name, session.sessionToken, {
-    ...sessionCookieConfig.options,
-    expires: session.expires,
-  });
+
+  // Admin d'université vérifié hors de son hôte (hôte d'inscription) :
+  // aucune session ici, connexion à faire sur l'hôte de son université.
+  const account = await getUniversityAdminAccount(userId);
+  if (account !== null && resolveUniversityAdminHost(account, await getAdminHostContext()) === "other_host") {
+    const loginUrl = getUniversityAdminLoginUrl(account, {
+      signupPending: account.universityStatus === "pending",
+    });
+    if (loginUrl !== null) {
+      cookieStore.set(verificationCookieConfig.name, "", {
+        ...verificationCookieConfig.options,
+        maxAge: 0,
+      });
+      redirect(loginUrl);
+    }
+  }
+
+  // 2FA obligatoire : aucune session avant le code (/login/2fa, jeton signé 5 min lié à l'hôte).
+  const pendingCookieConfig = getAdmin2faPendingCookieConfig();
+  cookieStore.set(
+    pendingCookieConfig.name,
+    createAdmin2faPendingToken(userId, (await headers()).get("host") ?? ""),
+    pendingCookieConfig.options,
+  );
   cookieStore.set(verificationCookieConfig.name, "", {
     ...verificationCookieConfig.options,
     maxAge: 0,
   });
-  redirect("/");
+  redirect("/login/2fa");
 }
 
 export async function resendCodeAction(
   _previousState: VerificationActionState,
   _formData: FormData,
 ): Promise<VerificationActionState> {
+  if (!(await verifyTurnstileForm(_formData, "email_resend"))) {
+    return { message: TURNSTILE_ERROR_MESSAGE };
+  }
+
   const userId = await readUserId();
   if (userId === null) {
     return { message: "Lien expiré. Recommencez votre inscription ou connectez-vous." };

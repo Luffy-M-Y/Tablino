@@ -1,7 +1,17 @@
 "use client";
 
 import { useActionState, useEffect, useId, useState } from "react";
+import { Pencil, Trash2 } from "lucide-react";
 import type { StructureFormAction } from "@/lib/structure-action-utils.mjs";
+import {
+  adminDangerButtonClass,
+  adminDangerIconButtonClass,
+  adminFieldClass,
+  adminIconButtonClass,
+  adminPrimaryButtonClass,
+  adminSecondaryButtonClass,
+} from "@/components/admin-ui";
+import { PendingLabel } from "@/components/pending-label";
 
 type RenameControlProps = {
   action: StructureFormAction;
@@ -29,6 +39,7 @@ export function RenameControl({
   const inputId = useId();
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mise à jour voulue après un résultat d'action ou un événement externe (comportement testé à l'écran)
     if (state?.ok) setIsEditing(false);
   }, [state]);
 
@@ -37,13 +48,12 @@ export function RenameControl({
       <button
         type="button"
         aria-label={label}
+        title={label}
         aria-expanded={isEditing}
         onClick={() => setIsEditing(true)}
-        className="rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] p-2 text-[color:var(--color-university-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-university-primary)]"
+        className={adminIconButtonClass}
       >
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-5">
-          <path d="m16 5 3 3M4 20l4.5-1 10-10a2.12 2.12 0 0 0-3-3l-10 10L4 20Z" />
-        </svg>
+        <Pencil size={18} aria-hidden="true" />
       </button>
       {isEditing && (
         <form
@@ -64,22 +74,23 @@ export function RenameControl({
               defaultValue={currentName}
               maxLength={maxLength}
               required
-              className="rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] px-3 py-2"
+              className={adminFieldClass}
             />
             {helpText && <p className="text-sm">{helpText}</p>}
           </div>
           <button
+            aria-busy={pending}
             type="submit"
             disabled={pending}
-            className="rounded-[var(--radius-rounded)] bg-[color:var(--color-university-primary)] px-4 py-2 font-medium text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-university-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+            className={adminPrimaryButtonClass}
           >
-            {pending ? "Enregistrement…" : "Enregistrer"}
+            <PendingLabel pending={pending} pendingText={"Enregistrement…"}>{"Enregistrer"}</PendingLabel>
           </button>
           <button
             type="button"
             disabled={pending}
             onClick={() => setIsEditing(false)}
-            className="rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] px-4 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-university-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+            className={adminSecondaryButtonClass}
           >
             Annuler
           </button>
@@ -117,6 +128,7 @@ export function DeleteControl({
   const [isConfirming, setIsConfirming] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mise à jour voulue après un résultat d'action ou un événement externe (comportement testé à l'écran)
     if (state?.ok) setIsConfirming(false);
   }, [state]);
 
@@ -125,12 +137,12 @@ export function DeleteControl({
       <button
         type="button"
         aria-label={label}
+        title={label}
+        aria-expanded={isConfirming}
         onClick={() => setIsConfirming(true)}
-        className="rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] p-2 text-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-university-primary)]"
+        className={adminDangerIconButtonClass}
       >
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-5">
-          <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" />
-        </svg>
+        <Trash2 size={18} aria-hidden="true" />
       </button>
       {isConfirming && (
         <form action={formAction} className="mt-3 flex flex-wrap items-center gap-3">
@@ -141,17 +153,18 @@ export function DeleteControl({
           <input type="hidden" name="confirm" value="supprimer" />
           <p>Supprimer « {itemName} » ? Cette action est définitive.</p>
           <button
+            aria-busy={pending}
             type="submit"
             disabled={pending}
-            className="rounded-[var(--radius-rounded)] bg-red-700 px-4 py-2 font-medium text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-university-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+            className={adminDangerButtonClass}
           >
-            {pending ? "Suppression…" : "Confirmer"}
+            <PendingLabel pending={pending} pendingText={"Suppression…"}>{"Confirmer"}</PendingLabel>
           </button>
           <button
             type="button"
             disabled={pending}
             onClick={() => setIsConfirming(false)}
-            className="rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] px-4 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-university-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+            className={adminSecondaryButtonClass}
           >
             Annuler
           </button>

@@ -1,10 +1,10 @@
 import AdminPage from "@/components/admin-page";
-import { requireSuperAdminAccess } from "@/lib/authorization";
+import { requireAdminPermission } from "@/lib/authorization";
 import { getSuperAdminRevenue } from "@/lib/dashboard-queries";
 import { formatAmount } from "@/lib/format-amount.mjs";
 
 export default async function RevenuesPage() {
-  await requireSuperAdminAccess();
+  await requireAdminPermission("revenues");
 
   const { totals, rows } = await getSuperAdminRevenue();
 
@@ -27,7 +27,7 @@ export default async function RevenuesPage() {
                   <th scope="col" className="px-4 py-3">Université</th>
                   <th scope="col" className="px-4 py-3 text-right">Total payé</th>
                   <th scope="col" className="px-4 py-3 text-right">Part qui revient à l&apos;université</th>
-                  <th scope="col" className="px-4 py-3 text-right">Part Tablino</th>
+                  <th scope="col" className="px-4 py-3 text-right">Part MyTablino</th>
                   <th scope="col" className="px-4 py-3 text-right">Nombre de paiements</th>
                   <th scope="col" className="px-4 py-3 text-right">Dernier paiement</th>
                 </tr>

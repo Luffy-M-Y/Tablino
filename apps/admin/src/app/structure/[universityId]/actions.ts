@@ -1,11 +1,19 @@
 "use server";
 
+import {
+  buildAttachmentDisposition,
+  deleteStoredObject,
+  detectUploadFile,
+  MAX_UPLOAD_BYTES,
+  putStoredObject,
+} from "@tablino/storage";
 import { revalidatePath } from "next/cache";
 import { forbidden, redirect } from "next/navigation";
 import {
   addProgramCycle,
   createAssignment,
   createCycle,
+  createProgramCycle,
   createProgram,
   createResource,
   createSubject,
@@ -18,7 +26,6 @@ import {
   isCycleValid,
   isProgramStatusValid,
   isShortCodeValid,
-  inferResourceFormat,
   normalizeShortCode,
   publishAssignment,
   publishResource,
@@ -33,7 +40,6 @@ import {
 } from "@tablino/db";
 import {
   AuthorizationDeniedError,
-  requireRole,
   requireUniversityAccess,
   SessionRequiredError,
 } from "@tablino/auth";
@@ -44,11 +50,14 @@ import {
   messageForReason,
   readIntegerField,
   readStringField,
+  successMessageForMutation,
   type ActionReason,
   type StructureActionInitialState,
   type StructureActionState,
 } from "@/lib/structure-action-utils.mjs";
 import { getCurrentUniversity } from "@/lib/current-university";
+import { requireAdminPermission } from "@/lib/authorization";
+import { storeThenRecord } from "@/lib/upload-storage.mjs";
 
 function failure(reason: ActionReason): StructureActionState {
   return { ok: false, reason, message: messageForReason(reason) };
@@ -62,7 +71,7 @@ function handleGuardFailure(error: unknown): never {
 
 async function requireUniversityForAction(formData: FormData): Promise<string> {
   try {
-    await requireRole("admin", ["super_admin", "university_admin"]);
+    await requireAdminPermission("structure");
   } catch (error) {
     return handleGuardFailure(error);
   }
@@ -91,6 +100,7 @@ async function runMutation(
     | "level_year_number"
     | "program_status"
     | "program_cycle_add"
+    | "program_cycle_create"
     | "program_cycle_years_count"
     | "cycle_rename"
     | "program_rename"
@@ -108,6 +118,7 @@ async function runMutation(
     | "delete_assignment",
   universityId: string,
   mutation: () => Promise<{ ok: true } | { ok: false; reason: ActionReason }>,
+  successOptions?: { draft?: boolean },
 ): Promise<StructureActionState> {
   try {
     const result = await mutation();
@@ -118,7 +129,10 @@ async function runMutation(
 
     console.info("structure_mutation", createStructureMutationLog(action, "success", "none"));
     revalidatePath(`/structure/${universityId}`, "layout");
-    return { ok: true, message: "Modification enregistrée." };
+    revalidatePath("/drafts");
+    revalidatePath("/drafts/programs");
+    revalidatePath("/drafts/files");
+    return { ok: true, message: successMessageForMutation(action, successOptions) };
   } catch {
     console.info("structure_mutation", createStructureMutationLog(action, "error", "unexpected_error"));
     return failure("unexpected_error");
@@ -157,10 +171,12 @@ export async function createProgramAction(
 ): Promise<StructureActionState> {
   const universityId = await requireUniversityForAction(formData);
   const name = readStringField(formData, "name");
+  // Créée publiée par défaut ; la case « Créer en brouillon » la laisse en brouillon.
+  const status = formData.get("keepDraft") === "on" ? "draft" : "published";
   let programId: string | null = null;
 
   const result = await runMutation("program_create", universityId, async () => {
-    const createdProgram = await createProgram(universityId, name ?? "");
+    const createdProgram = await createProgram(universityId, name ?? "", undefined, { status });
     if (createdProgram.ok) programId = createdProgram.programId;
     return createdProgram;
   });
@@ -171,8 +187,6 @@ export async function createProgramAction(
   return result;
 }
 
-const MAX_UPLOAD_SIZE = 20 * 1024 * 1024;
-
 export async function uploadFileAction(
   _previousState: StructureActionInitialState,
   formData: FormData,
@@ -180,7 +194,7 @@ export async function uploadFileAction(
   const universityId = await requireUniversityForAction(formData);
   let userId: string;
   try {
-    const user = await requireRole("admin", ["super_admin", "university_admin"]);
+    const user = await requireAdminPermission("structure");
     userId = user.id;
   } catch (error) {
     return handleGuardFailure(error);
@@ -193,40 +207,58 @@ export async function uploadFileAction(
   if (!isUuid(subjectId)) forbidden();
 
   const title = readStringField(formData, "title");
-  const publish = formData.get("publishNow") === "on";
+  // Publié par défaut ; la case « Garder en brouillon » le laisse en brouillon.
+  const publish = formData.get("keepDraft") !== "on";
   const file = formData.get("file");
-  if (!(file instanceof File) || file.size <= 0 || file.size > MAX_UPLOAD_SIZE) {
+  if (!(file instanceof File) || file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
     return failure("invalid_file");
   }
 
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const detected = detectUploadFile(file.name, bytes);
+  if (!detected.ok) return failure("unsupported_file");
+
   const uploadTitle = buildUploadTitle(title, file.name);
-  const dot = file.name.lastIndexOf(".");
-  const extension = dot >= 0 ? file.name.slice(dot + 1).toLowerCase() : "";
-  const ext = /^[a-z0-9]{1,10}$/.test(extension) ? extension : "bin";
-  const fileKey = `${universityId}/${crypto.randomUUID()}.${ext}`;
-  const fileSizeBytes = file.size;
+  const fileKey = `${universityId}/${crypto.randomUUID()}.${detected.ext}`;
+  const fileSizeBytes = bytes.length;
 
-  // Stockage simulé : aucun objet n'est écrit.
-  if (kind === "resource") {
-    return runMutation("upload_resource", universityId, () =>
-      createResource(universityId, userId, {
-        subjectId,
-        title: uploadTitle,
-        format: inferResourceFormat(file.name),
-        fileKey,
-        fileSizeBytes,
-        publish,
-      }));
+  const logAction = kind === "resource" ? "upload_resource" : "upload_assignment";
+  const outcome = await storeThenRecord({
+    store: () => putStoredObject({
+      key: fileKey,
+      body: bytes,
+      contentType: detected.contentType,
+      contentDisposition: buildAttachmentDisposition(uploadTitle, detected.ext),
+    }),
+    record: () => kind === "resource"
+      ? runMutation("upload_resource", universityId, () =>
+        createResource(universityId, userId, {
+          subjectId,
+          title: uploadTitle,
+          format: detected.format,
+          fileKey,
+          fileSizeBytes,
+          publish,
+        }), { draft: !publish })
+      : runMutation("upload_assignment", universityId, () =>
+        createAssignment(universityId, userId, {
+          subjectId,
+          title: uploadTitle,
+          fileKey,
+          fileSizeBytes,
+          publish,
+        }), { draft: !publish }),
+    discard: () => deleteStoredObject(fileKey),
+  });
+
+  if (!outcome.stored) {
+    console.info("structure_mutation", createStructureMutationLog(logAction, "error", "storage_unavailable"));
+    return failure("storage_unavailable");
   }
-
-  return runMutation("upload_assignment", universityId, () =>
-    createAssignment(universityId, userId, {
-      subjectId,
-      title: uploadTitle,
-      fileKey,
-      fileSizeBytes,
-      publish,
-    }));
+  if (outcome.discardFailed) {
+    console.info("structure_mutation", createStructureMutationLog(logAction, "error", "storage_unavailable"));
+  }
+  return outcome.result ?? failure("unexpected_error");
 }
 
 export async function updateCycleShortCodeAction(
@@ -414,6 +446,23 @@ export async function addProgramCycleAction(
     addProgramCycle(universityId, programId, cycleId, yearsCount));
 }
 
+export async function createProgramCycleAction(
+  _previousState: StructureActionInitialState,
+  formData: FormData,
+): Promise<StructureActionState> {
+  const universityId = await requireUniversityForAction(formData);
+  const programId = readStringField(formData, "programId");
+  const name = readStringField(formData, "name");
+  const shortCode = readStringField(formData, "shortCode");
+  const yearsCount = readIntegerField(formData, "yearsCount");
+  if (!isUuid(programId)) return failure("program_not_found");
+  if (!isCycleValid(name ?? "", shortCode ?? "")) return failure("invalid_cycle");
+  if (yearsCount === null) return failure("years_out_of_range");
+
+  return runMutation("program_cycle_create", universityId, () =>
+    createProgramCycle(universityId, programId, { name: name ?? "", shortCode: shortCode ?? "", yearsCount }));
+}
+
 export async function updateProgramCycleYearsCountAction(
   _previousState: StructureActionInitialState,
   formData: FormData,
@@ -463,6 +512,10 @@ export async function publishDraftAction(
     ? await runMutation("publish_resource", universityId, () => publishResource(universityId, id))
     : await runMutation("publish_assignment", universityId, () => publishAssignment(universityId, id));
 
-  if (result.ok) revalidatePath("/drafts");
+  if (result.ok) {
+    revalidatePath("/drafts");
+    revalidatePath("/drafts/programs");
+    revalidatePath("/drafts/files");
+  }
   return result;
 }

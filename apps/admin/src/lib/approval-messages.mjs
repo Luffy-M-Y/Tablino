@@ -56,6 +56,28 @@ export function buildApprovalErrorMessage(reason) {
   }
 }
 
+export const REQUEST_DELETED_MESSAGE = "Demande d'université supprimée. Aucun e-mail n'a été envoyé au demandeur.";
+
+export function buildRequestDeletionErrorMessage(reason) {
+  switch (reason) {
+    case "invalid_password":
+    case "no_password":
+      return "Mot de passe incorrect.";
+    case "rate_limited":
+      return "Trop d'essais. Réessayez dans 15 minutes.";
+    case "not_allowed":
+      return "Seul le super admin peut supprimer une demande.";
+    case "not_found":
+      return "Demande introuvable. Elle a peut-être déjà été supprimée.";
+    case "not_pending":
+      return "Cette université n'est plus en attente : suppression refusée.";
+    case "has_data":
+      return "Des données sont déjà liées à cette université : suppression refusée.";
+    default:
+      return "La suppression de la demande a échoué.";
+  }
+}
+
 export function parseApprovalNotice(params) {
   if (!params || typeof params !== "object") return null;
   const status = typeof params.status === "string" ? params.status : null;
@@ -74,6 +96,9 @@ export function parseApprovalNotice(params) {
       successMessage: buildApprovalSuccessMessage(name, percentage),
       emailNotice: buildApprovalEmailMessage(emailStatus, recipients),
     };
+  }
+  if (status === "deleted") {
+    return { kind: "success", successMessage: REQUEST_DELETED_MESSAGE, emailNotice: null };
   }
   if (status === "error") {
     const reason = typeof params.reason === "string" ? params.reason : "";

@@ -1,15 +1,24 @@
 import {
+  db,
+  eq,
   getDashboardCounts,
   getSuperAdminDashboardData,
+  getSuperAdminLectorDashboardData,
   getSuperAdminRevenue as fetchSuperAdminRevenue,
+  schema,
 } from "@tablino/db";
 import {
   AuthorizationDeniedError,
-  requireRole,
+  createAuthOptions,
+  getCurrentUniversityId,
   requireUniversityAccess,
   SessionRequiredError,
 } from "@tablino/auth";
+import { getServerSession } from "next-auth/next";
 import { forbidden, redirect } from "next/navigation";
+import { getAdminHostContext } from "@/lib/admin-host-context";
+import { requireAdminPermission } from "@/lib/authorization";
+import { isSuperAdminLectorDashboardAllowed } from "@/lib/lector-dashboard-access.mjs";
 
 function handleGuardError(error: unknown): never {
   if (error instanceof SessionRequiredError) redirect("/api/auth/signin");
@@ -19,7 +28,7 @@ function handleGuardError(error: unknown): never {
 
 export async function getDashboardCountsForUniversity(universityId: string) {
   try {
-    await requireRole("admin", ["super_admin", "university_admin"]);
+    await requireAdminPermission("structure");
     await requireUniversityAccess("admin", universityId);
   } catch (error) {
     return handleGuardError(error);
@@ -30,7 +39,7 @@ export async function getDashboardCountsForUniversity(universityId: string) {
 
 export async function getSuperAdminDashboard() {
   try {
-    await requireRole("admin", ["super_admin"]);
+    await requireAdminPermission("globalDashboard");
   } catch (error) {
     return handleGuardError(error);
   }
@@ -40,10 +49,32 @@ export async function getSuperAdminDashboard() {
 
 export async function getSuperAdminRevenue() {
   try {
-    await requireRole("admin", ["super_admin"]);
+    await requireAdminPermission("revenues");
   } catch (error) {
     return handleGuardError(error);
   }
 
   return fetchSuperAdminRevenue();
+}
+
+export async function getSuperAdminLectorDashboard() {
+  const session = await getServerSession(createAuthOptions({
+    surface: "admin",
+    getCurrentUniversityId,
+  }));
+  if (!session?.user?.id) redirect("/login");
+
+  const [user] = await db
+    .select({
+      role: schema.users.role,
+      universityId: schema.users.universityId,
+      revokedAt: schema.users.revokedAt,
+    })
+    .from(schema.users)
+    .where(eq(schema.users.id, session.user.id))
+    .limit(1);
+  const hostContext = await getAdminHostContext();
+  if (!user || !isSuperAdminLectorDashboardAllowed(user, hostContext)) forbidden();
+
+  return getSuperAdminLectorDashboardData();
 }

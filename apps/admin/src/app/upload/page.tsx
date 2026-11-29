@@ -1,3 +1,4 @@
+import { Upload } from "lucide-react";
 import { forbidden } from "next/navigation";
 import AdminPage from "@/components/admin-page";
 import { getCurrentUniversity } from "@/lib/current-university";
@@ -12,19 +13,18 @@ export default async function UploadPage() {
 
   return (
     <AdminPage
+      icon={Upload}
       title="Envoyer un fichier"
       breadcrumbs={[
         { label: "Accueil", href: "/" },
         { label: "Envoyer un fichier" },
       ]}
     >
-      <section className="rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-white p-6 shadow-[var(--shadow-subtle)]">
-        <UploadForm
-          universityId={university.id}
-          programs={overview.programs}
-          cycles={overview.cycles}
-        />
-      </section>
+      <UploadForm
+        universityId={university.id}
+        programs={overview.programs}
+        cycles={overview.cycles}
+      />
     </AdminPage>
   );
 }

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { authenticateUniversityAdmin } from "../src/university-admin-login";
+import {
+  authenticateAdminPassword,
+  authenticateUniversityAdmin,
+} from "../src/university-admin-login";
 import { hashPassword } from "../src/password";
 import * as schema from "../src/schema";
 
@@ -127,5 +130,138 @@ test("authenticateUniversityAdmin accepts a verified university admin", async ()
       fake.database,
     ),
     { ok: true, userId: "university-admin-id" },
+  );
+});
+
+test("authenticateAdminPassword accepts a verified super admin with a password hash", async () => {
+  const fake = createMemoryDatabase([[
+    universityAdminRow({
+      id: "super-admin-id",
+      role: "super_admin",
+      passwordHash: hashPassword(validPassword),
+    }),
+  ]]);
+
+  assert.deepEqual(
+    await authenticateAdminPassword(
+      { email: " ADMIN@EXAMPLE.COM ", password: validPassword },
+      fake.database,
+    ),
+    { ok: true, userId: "super-admin-id", role: "super_admin" },
+  );
+});
+
+test("authenticateAdminPassword reports unverified super-admin credentials", async () => {
+  const fake = createMemoryDatabase([[
+    universityAdminRow({
+      id: "super-admin-id",
+      role: "super_admin",
+      passwordHash: hashPassword(validPassword),
+      emailVerified: null,
+    }),
+  ]]);
+
+  assert.deepEqual(
+    await authenticateAdminPassword(
+      { email: "admin@example.com", password: validPassword },
+      fake.database,
+    ),
+    {
+      ok: false,
+      reason: "email_not_verified",
+      userId: "super-admin-id",
+      role: "super_admin",
+    },
+  );
+});
+
+test("authenticateAdminPassword accepts a super admin editor with null university scope", async () => {
+  const fake = createMemoryDatabase([[
+    universityAdminRow({
+      id: "editor-id",
+      role: "super_admin_editor",
+      universityId: null,
+      passwordHash: hashPassword(validPassword),
+    }),
+  ]]);
+
+  assert.deepEqual(
+    await authenticateAdminPassword(
+      { email: "editor@example.com", password: validPassword },
+      fake.database,
+    ),
+    { ok: true, userId: "editor-id", role: "super_admin_editor" },
+  );
+});
+
+test("authenticateAdminPassword accepts a super admin lector with null university scope", async () => {
+  const fake = createMemoryDatabase([[
+    universityAdminRow({
+      id: "lector-id",
+      role: "super_admin_lector",
+      universityId: null,
+      passwordHash: hashPassword(validPassword),
+    }),
+  ]]);
+
+  assert.deepEqual(
+    await authenticateAdminPassword(
+      { email: "reader@example.com", password: validPassword },
+      fake.database,
+    ),
+    { ok: true, userId: "lector-id", role: "super_admin_lector" },
+  );
+});
+
+test("authenticateAdminPassword refuses a super admin editor with a university scope", async () => {
+  const fake = createMemoryDatabase([[
+    universityAdminRow({
+      role: "super_admin_editor",
+      universityId: "university-id",
+      passwordHash: hashPassword(validPassword),
+    }),
+  ]]);
+
+  assert.deepEqual(
+    await authenticateAdminPassword(
+      { email: "editor@example.com", password: validPassword },
+      fake.database,
+    ),
+    { ok: false, reason: "invalid_credentials" },
+  );
+});
+
+test("authenticateUniversityAdmin still rejects a super admin", async () => {
+  const fake = createMemoryDatabase([[
+    universityAdminRow({
+      role: "super_admin",
+      passwordHash: hashPassword(validPassword),
+    }),
+  ]]);
+
+  assert.deepEqual(
+    await authenticateUniversityAdmin(
+      { email: "admin@example.com", password: validPassword },
+      fake.database,
+    ),
+    { ok: false, reason: "invalid_credentials" },
+  );
+});
+
+test("authenticateUniversityAdmin still rejects a super admin editor", async () => {
+  const fake = createMemoryDatabase([[
+    universityAdminRow({
+      role: "super_admin_editor",
+      universityId: null,
+      passwordHash: hashPassword(validPassword),
+    }),
+  ]]);
+
+  assert.deepEqual(
+    await authenticateUniversityAdmin(
+      { email: "editor@example.com", password: validPassword },
+      fake.database,
+    ),
+    { ok: false, reason: "invalid_credentials" },
   );
 });

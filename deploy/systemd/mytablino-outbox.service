@@ -1,0 +1,21 @@
+# MyTablino : traitement des alertes admin en attente (outbox des invitations et des révocations).
+# Lancé par mytablino-outbox.timer. Copie : /etc/systemd/system/mytablino-outbox.service
+# Appel local direct à Next (port 3001) : nginx bloque /api/internal/ depuis l'extérieur.
+# Le secret n'apparaît jamais dans la ligne de commande : curl lit l'en-tête dans un fichier
+# (/etc/mytablino/outbox.header, une ligne « Authorization: Bearer <ADMIN_INVITATION_OUTBOX_SECRET> »,
+# propriétaire mytablino, droits 600).
+# Hôte sup-admin : le proxy admin accepte /api/internal/ sur cet hôte (lu dans admin-host.mjs, non exécuté).
+[Unit]
+Description=MyTablino outbox des alertes admin
+# After seul : un Requires= relancerait l'admin arrêté volontairement.
+After=mytablino-admin.service
+
+[Service]
+Type=oneshot
+User=mytablino
+Group=mytablino
+ExecStart=/usr/bin/curl --fail --silent --show-error --max-time 60 --output /dev/null -X POST -H @/etc/mytablino/outbox.header -H "Host: sup-admin.mytablino.com" http://127.0.0.1:3001/api/internal/admin-invitation-outbox
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true

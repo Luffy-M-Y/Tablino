@@ -37,6 +37,26 @@ const superAdmin = {
   subscriptionExpiresAt: null,
   currentPlan: null,
 };
+const superAdminEditor = {
+  id: "user-4",
+  role: "super_admin_editor" as const,
+  universityId: null,
+  universityStatus: null,
+  revokedAt: null,
+  trialEndsAt: null,
+  subscriptionExpiresAt: null,
+  currentPlan: null,
+};
+const superAdminLector = {
+  id: "user-5",
+  role: "super_admin_lector" as const,
+  universityId: null,
+  universityStatus: null,
+  revokedAt: null,
+  trialEndsAt: null,
+  subscriptionExpiresAt: null,
+  currentPlan: null,
+};
 
 function harness(initialUser: GuardUser | null) {
   let currentUser = initialUser;
@@ -66,6 +86,34 @@ test("a student is denied on the admin surface", async () => {
   await assert.rejects(
     guards.requireRole("admin", ["super_admin", "university_admin"]),
     AuthorizationDeniedError,
+  );
+});
+
+test("a super admin editor can use global admin guards", async () => {
+  const { guards } = harness(superAdminEditor);
+  assert.equal(
+    (await guards.requireRole("admin", ["super_admin", "super_admin_editor"])).id,
+    superAdminEditor.id,
+  );
+  assert.equal(
+    (await guards.requireUniversityAccess("admin", "university-a")).id,
+    superAdminEditor.id,
+  );
+});
+
+test("a lector is denied by default and cannot access university data", async () => {
+  const { guards } = harness(superAdminLector);
+  await assert.rejects(
+    guards.requireRole("admin", ["super_admin", "super_admin_editor"]),
+    AuthorizationDeniedError,
+  );
+  await assert.rejects(
+    guards.requireUniversityAccess("admin", "university-a"),
+    AuthorizationDeniedError,
+  );
+  assert.equal(
+    (await guards.requireRole("admin", ["super_admin_lector"])).id,
+    superAdminLector.id,
   );
 });
 
@@ -124,6 +172,20 @@ test("an active university admin is accepted by both guards", async () => {
   assert.equal(
     (await guards.requireUniversityAccess("admin", "university-a")).id,
     universityAdmin.id,
+  );
+});
+
+test("a revoked admin is denied by both admin guards", async () => {
+  const revokedAdmin = { ...universityAdmin, revokedAt: new Date() };
+  const { guards } = harness(revokedAdmin);
+
+  await assert.rejects(
+    guards.requireRole("admin", ["university_admin"]),
+    AuthorizationDeniedError,
+  );
+  await assert.rejects(
+    guards.requireUniversityAccess("admin", "university-a"),
+    AuthorizationDeniedError,
   );
 });
 

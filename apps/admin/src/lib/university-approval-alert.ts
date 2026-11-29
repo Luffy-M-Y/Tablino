@@ -42,7 +42,13 @@ export async function notifySuperAdminOfPendingUniversity(userId: string): Promi
       return;
     }
 
-    const approvalsUrl = resolveApprovalsUrl(process.env.NEXTAUTH_URL);
+    const approvalsUrl = resolveApprovalsUrl({
+      rootDomain: process.env.ADMIN_ROOT_DOMAIN,
+      secure: process.env.NODE_ENV === "production",
+    });
+    if (approvalsUrl === null) {
+      console.error("[alerte-universite] lien /approvals indisponible : ADMIN_ROOT_DOMAIN absent ou invalide.");
+    }
 
     await sendWithRetry(() =>
       sendUniversityApprovalAlertEmail(
@@ -56,9 +62,10 @@ export async function notifySuperAdminOfPendingUniversity(userId: string): Promi
     );
 
     console.log("[alerte-universite] alerte envoyee");
-  } catch (error: any) {
-    const errorName = error?.name ?? "Error";
-    const detail = error?.status ?? error?.cause?.code ?? error?.cause?.name ?? "inconnu";
+  } catch (error) {
+    const failure = error as { name?: unknown; status?: unknown; cause?: { code?: unknown; name?: unknown } } | null | undefined;
+    const errorName = failure?.name ?? "Error";
+    const detail = failure?.status ?? failure?.cause?.code ?? failure?.cause?.name ?? "inconnu";
     console.error(`[alerte-universite] echec apres essais (${errorName}, ${detail})`);
   }
 }

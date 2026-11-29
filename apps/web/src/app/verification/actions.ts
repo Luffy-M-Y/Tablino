@@ -15,11 +15,11 @@ import {
   verifyEmailCode,
 } from "@tablino/db";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { sendVerificationEmail } from "@/lib/email";
+import { TURNSTILE_ERROR_MESSAGE, verifyTurnstileForm } from "@/lib/turnstile";
 import { getCurrentUniversityId } from "@/lib/university";
 
-export type VerificationActionState = { message: string | null };
+export type VerificationActionState = { message: string | null; redirectTo?: "/" | "/connexion" };
 
 function readStringField(formData: FormData, name: string): string {
   const value = formData.get(name);
@@ -41,6 +41,10 @@ export async function verifyCodeAction(
   _previousState: VerificationActionState,
   formData: FormData,
 ): Promise<VerificationActionState> {
+  if (!(await verifyTurnstileForm(formData, "email_verify"))) {
+    return { message: TURNSTILE_ERROR_MESSAGE };
+  }
+
   await getCurrentUniversityId();
   const userId = await readUserId();
   if (userId === null) {
@@ -48,7 +52,7 @@ export async function verifyCodeAction(
   }
 
   const limit = await checkRateLimit("verify_code", userId);
-  if (!limit.allowed) return { message: "Trop de tentatives. Reessaie plus tard." };
+  if (!limit.allowed) return { message: "Trop de tentatives. Réessaie plus tard." };
 
   const result = await verifyEmailCode(userId, readStringField(formData, "code"));
   if (!result.ok) {
@@ -76,13 +80,17 @@ export async function verifyCodeAction(
     ...verificationCookieConfig.options,
     maxAge: 0,
   });
-  redirect("/");
+  return { message: null, redirectTo: "/" };
 }
 
 export async function resendCodeAction(
   _previousState: VerificationActionState,
   _formData: FormData,
 ): Promise<VerificationActionState> {
+  if (!(await verifyTurnstileForm(_formData, "email_resend"))) {
+    return { message: TURNSTILE_ERROR_MESSAGE };
+  }
+
   await getCurrentUniversityId();
   const userId = await readUserId();
   if (userId === null) {
@@ -90,16 +98,16 @@ export async function resendCodeAction(
   }
 
   const verifyLimit = await checkRateLimit("verify_code", userId);
-  if (!verifyLimit.allowed) return { message: "Trop de tentatives. Reessaie plus tard." };
+  if (!verifyLimit.allowed) return { message: "Trop de tentatives. Réessaie plus tard." };
 
   const limit = await checkRateLimit("email_send", userId);
-  if (!limit.allowed) return { message: "Trop de demandes. Reessaie plus tard." };
+  if (!limit.allowed) return { message: "Trop de demandes. Réessaie plus tard." };
 
   const issued = await issueEmailVerificationCode(userId);
   if (!issued.ok) {
     switch (issued.reason) {
       case "already_verified":
-        redirect("/connexion");
+        return { message: null, redirectTo: "/connexion" };
       case "too_soon":
         return { message: "Patiente une minute avant de redemander." };
       case "not_found":

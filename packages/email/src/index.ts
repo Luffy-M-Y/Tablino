@@ -51,11 +51,22 @@ async function sendBrevoEmail({
 export async function sendVerificationEmail(to: string, code: string): Promise<void> {
   return sendBrevoEmail({
     to,
-    subject: "Code de vérification Tablino",
-    htmlContent: "<p>Votre code de vérification Tablino est : <strong>" + code
+    subject: "Code de vérification MyTablino",
+    htmlContent: "<p>Votre code de vérification MyTablino est : <strong>" + code
       + "</strong>.</p><p>Ce code est valable 10 minutes.</p>",
-    textContent: "Votre code de vérification Tablino est : " + code
+    textContent: "Votre code de vérification MyTablino est : " + code
       + ". Ce code est valable 10 minutes.",
+  });
+}
+
+export async function sendPasswordResetEmail(to: string, code: string): Promise<void> {
+  return sendBrevoEmail({
+    to,
+    subject: "Réinitialisation de votre mot de passe MyTablino",
+    htmlContent: "<p>Votre code de réinitialisation de mot de passe MyTablino est : <strong>" + code
+      + "</strong>.</p><p>Ce code est valable 10 minutes. Si vous n&rsquo;êtes pas à l&rsquo;origine de cette demande, ignorez cet e-mail.</p>",
+    textContent: "Votre code de réinitialisation de mot de passe MyTablino est : " + code
+      + ". Ce code est valable 10 minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.",
   });
 }
 
@@ -101,5 +112,112 @@ export async function sendUniversityApprovedEmail(
     subject: "Votre université a été validée",
     htmlContent: `<p>Votre université <strong>${safeName}</strong> a été validée par l'administrateur.</p><p>Vous pouvez dès à présent vous connecter pour poursuivre la configuration de votre établissement.</p>`,
     textContent: `Votre université ${textName} a été validée par l'administrateur.\nVous pouvez dès à présent vous connecter pour poursuivre la configuration de votre établissement.`,
+  });
+}
+
+export async function sendAdminInvitationEmail(
+  to: string,
+  invitationUrl: string,
+  expiresAt: Date,
+  role: "super_admin_editor" | "super_admin_lector",
+): Promise<void> {
+  const safeUrl = escapeHtml(invitationUrl);
+  const expiry = new Intl.DateTimeFormat("fr-FR", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "UTC",
+  }).format(expiresAt);
+  const roleLabels = {
+    super_admin_editor: "Éditeur super administrateur",
+    super_admin_lector: "Lecteur super administrateur",
+  } as const;
+  if (role !== "super_admin_editor" && role !== "super_admin_lector") {
+    throw new Error("Rôle d’invitation invalide.");
+  }
+  const roleLabel = roleLabels[role];
+
+  return sendBrevoEmail({
+    to,
+    subject: "Invitation à rejoindre l'administration MyTablino",
+    htmlContent: `<p>Vous avez été invité à rejoindre l'administration MyTablino comme ${roleLabel}.</p><p><a href="${safeUrl}">Accepter l'invitation</a></p><p>Ce lien ne peut être utilisé qu'une seule fois.</p><p>Ce lien expire le ${escapeHtml(expiry)} (UTC).</p><p>Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p>`,
+    textContent: `Vous avez été invité à rejoindre l'administration MyTablino comme ${roleLabel}.\n\nAccepter l'invitation : ${invitationUrl}\n\nCe lien ne peut être utilisé qu'une seule fois.\n\nCe lien expire le ${expiry} (UTC). Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.`,
+  });
+}
+
+export async function sendAdminInvitationCodeEmail(
+  to: string,
+  code: string,
+): Promise<void> {
+  return sendBrevoEmail({
+    to,
+    subject: "Code de confirmation de votre invitation MyTablino",
+    htmlContent: `<p>Votre code de confirmation est : <strong>${escapeHtml(code)}</strong>.</p><p>Ce code est valable 10 minutes.</p>`,
+    textContent: `Votre code de confirmation est : ${code}. Ce code est valable 10 minutes.`,
+  });
+}
+
+export async function sendAdminInvitationAlertEmail(
+  to: string,
+  invitation: {
+    inviterEmail: string;
+    invitedEmail: string;
+    role: "super_admin_editor" | "super_admin_lector";
+    invitedAt: Date;
+  },
+): Promise<void> {
+  const roleLabels = {
+    super_admin_editor: "Éditeur super administrateur",
+    super_admin_lector: "Lecteur super administrateur",
+  } as const;
+  if (invitation.role !== "super_admin_editor" && invitation.role !== "super_admin_lector") {
+    throw new Error("Rôle d’invitation invalide.");
+  }
+  const roleLabel = roleLabels[invitation.role];
+  const inviterEmail = escapeHtml(invitation.inviterEmail);
+  const invitedEmail = escapeHtml(invitation.invitedEmail);
+  const createdAt = new Intl.DateTimeFormat("fr-FR", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "UTC",
+  }).format(invitation.invitedAt);
+
+  return sendBrevoEmail({
+    to,
+    subject: "Nouvelle invitation d’administration MyTablino",
+    htmlContent: `<p>${inviterEmail} a invité ${invitedEmail} comme ${roleLabel} le ${escapeHtml(createdAt)} (UTC).</p>`,
+    textContent: `${invitation.inviterEmail} a invité ${invitation.invitedEmail} comme ${roleLabel} le ${createdAt} (UTC).`,
+  });
+}
+
+export async function sendAdminRevocationAlertEmail(
+  to: string,
+  revocation: {
+    revokerEmail: string;
+    revokedEmail: string;
+    role: "super_admin_editor" | "super_admin_lector";
+    revokedAt: Date;
+  },
+): Promise<void> {
+  const roleLabels = {
+    super_admin_editor: "Éditeur super administrateur",
+    super_admin_lector: "Lecteur super administrateur",
+  } as const;
+  if (revocation.role !== "super_admin_editor" && revocation.role !== "super_admin_lector") {
+    throw new Error("Rôle de révocation invalide.");
+  }
+  const roleLabel = roleLabels[revocation.role];
+  const revokerEmail = escapeHtml(revocation.revokerEmail);
+  const revokedEmail = escapeHtml(revocation.revokedEmail);
+  const revokedAt = new Intl.DateTimeFormat("fr-FR", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "UTC",
+  }).format(revocation.revokedAt);
+
+  return sendBrevoEmail({
+    to,
+    subject: "Révocation d'un compte d'administration MyTablino",
+    htmlContent: `<p>${revokerEmail} a révoqué le compte ${revokedEmail} (${roleLabel}) le ${escapeHtml(revokedAt)} (UTC).</p>`,
+    textContent: `${revocation.revokerEmail} a révoqué le compte ${revocation.revokedEmail} (${roleLabel}) le ${revokedAt} (UTC).`,
   });
 }

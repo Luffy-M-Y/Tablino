@@ -11,6 +11,8 @@ import {
   getAssignmentsBySubject,
 } from "@/lib/queries";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
+import { DownloadButton } from "@/components/ui/DownloadButton";
+import { formatFileSize } from "@/lib/file-size.mjs";
 import { StepIndicator } from "@/components/ui/StepIndicator";
 import { PageHero, mutedClass, cardClass } from "@/components/ui/kit";
 
@@ -78,7 +80,7 @@ export default async function DevoirsListePage({
       </p>
 
       {assignments.length === 0 ? (
-        <p className={`text-sm ${mutedClass} py-8 text-center`}>
+        <p className={`rounded-[1.25rem] border-2 border-dashed border-[color:var(--color-border)] bg-white/60 px-6 py-12 text-center text-sm ${mutedClass}`}>
           Aucun devoir disponible pour cette mati&egrave;re.
         </p>
       ) : (
@@ -86,6 +88,7 @@ export default async function DevoirsListePage({
           {assignments.map((a) => {
             const { label: statusLabel, color, Icon: StatusIcon } = getDueStatus(a.dueDate);
             const title = a.title.replace(/^\[.*?\]\s*/, "") || a.title;
+            const fileSize = a.fileKey ? formatFileSize(a.fileSizeBytes) : null;
 
             return (
               <div
@@ -102,18 +105,13 @@ export default async function DevoirsListePage({
                       <StatusIcon size={13} aria-hidden="true" />
                       {statusLabel}
                     </div>
+                    {fileSize && (
+                      <p className={`text-xs ${mutedClass} mt-1`}>Fichier &middot; {fileSize}</p>
+                    )}
                   </div>
 
                   {a.fileKey ? (
-                    <div
-                      aria-disabled="true"
-                      aria-label="T\u00e9l\u00e9chargement bient\u00f4t disponible"
-                      className={`flex items-center gap-1.5 px-3 py-2 rounded-[var(--radius-rounded)] bg-[color:var(--color-page-background)] border border-[color:var(--color-border)] ${mutedClass} text-sm font-medium cursor-not-allowed shrink-0`}
-                      title="Le t\u00e9l\u00e9chargement sera disponible prochainement"
-                    >
-                      <Clock size={15} aria-hidden="true" />
-                      Bient&ocirc;t disponible
-                    </div>
+                    <DownloadButton href={`/fichiers/${a.id}`} title={title} />
                   ) : (
                     <div
                       aria-label="Fichier non disponible"
