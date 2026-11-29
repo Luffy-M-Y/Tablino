@@ -26,6 +26,7 @@ import {
   PinOff,
   ScanLine,
   ShieldCheck,
+  Trash2,
   Upload,
   User,
   UserCheck,
@@ -57,6 +58,7 @@ const MENU_ICONS = {
   KeyRound,
   DollarSign,
   ImageIcon,
+  Trash2,
 };
 
 const HEADER_SHORTCUTS = [

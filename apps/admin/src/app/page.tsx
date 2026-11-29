@@ -26,6 +26,7 @@ import type { AdminProfile } from "@/lib/get-admin-profile";
 import { AdminLinkCard } from "@/components/admin-ui";
 import { StudentAccessCard } from "@/components/student-access-card";
 import { UniversityOverviewCard } from "@/components/university-overview-card";
+import { DashboardTrashButton } from "@/components/dashboard-trash";
 import { getUniversityStudentAccess } from "@/lib/structure-queries";
 import { buildStudentInstallUrl } from "@/lib/student-access-link.mjs";
 import { buildQrSvgPath } from "@/lib/totp-qr.mjs";
@@ -180,6 +181,9 @@ export default async function HomePage() {
       getSuperAdminDashboard(),
       getSuperAdminRevenue(),
     ]);
+    // Corbeille du tableau de bord (accord du 29/11) : les retirées sortent de la grille (page /corbeille) ; compteurs inchangés.
+    const canManageTrash = user.role === "super_admin";
+    const visibleUniversities = universities.filter((univ) => univ.dashboardHiddenAt === null);
 
     return (
       <AdminPage title="Tableau de bord" breadcrumbs={[{ label: "Accueil" }]}>
@@ -236,13 +240,23 @@ export default async function HomePage() {
           <h2 id="universities-list-heading" className="mb-4 text-xl font-semibold">
             Universités
           </h2>
-          {universities.length === 0 ? (
-            <p className="text-[color:var(--color-muted-foreground)]">Aucune université enregistrée.</p>
+          {visibleUniversities.length === 0 ? (
+            <p className="text-[color:var(--color-muted-foreground)]">
+              {universities.length === 0 ? "Aucune université enregistrée." : "Toutes les universités sont dans la corbeille."}
+            </p>
           ) : (
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
-              {universities.map((univ) => (
+              {visibleUniversities.map((univ) => (
                 <li key={univ.id}>
-                  <UniversityOverviewCard university={univ} />
+                  <UniversityOverviewCard
+                    university={univ}
+                    action={canManageTrash ? (
+                      <DashboardTrashButton
+                        universityId={univ.id}
+                        universityName={univ.acronym ? `${univ.name} (${univ.acronym})` : univ.name}
+                      />
+                    ) : null}
+                  />
                 </li>
               ))}
             </ul>

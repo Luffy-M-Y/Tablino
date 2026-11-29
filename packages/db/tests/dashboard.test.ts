@@ -167,3 +167,28 @@ test("getSuperAdminDashboardData aggregates status totals, metrics, sessions, an
   assert.equal(univ3.openSessionsCount, 2);
   assert.equal(univ3.lastActivityAt, null);
 });
+
+test("getSuperAdminDashboardData : une université retirée (corbeille) reste comptée et porte sa date de retrait", async () => {
+  const hiddenAt = new Date("2026-11-29T10:00:00.000Z");
+  const fakeDb = createMemoryDatabase([
+    [
+      { id: "univ-1", name: "Université Alpha", acronym: "UA", status: "active", dashboardHiddenAt: null },
+      { id: "univ-2", name: "Université Beta", acronym: "UB", status: "pending", dashboardHiddenAt: hiddenAt },
+    ],
+    [{ universityId: "univ-2", total: 7 }],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+  ]);
+
+  const data = await getSuperAdminDashboardData(fakeDb.database);
+
+  assert.deepEqual(data.statusTotals, { pending: 1, approved: 0, active: 1 });
+  assert.equal(data.totalStudents, 7);
+  assert.equal(data.universities.length, 2);
+  assert.equal(data.universities.find((u) => u.id === "univ-1")?.dashboardHiddenAt, null);
+  assert.equal(data.universities.find((u) => u.id === "univ-2")?.dashboardHiddenAt?.getTime(), hiddenAt.getTime());
+});

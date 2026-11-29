@@ -14,6 +14,7 @@ export type AdminPermission =
   | "drafts"
   | "admins"
   | "totpReset"
+  | "dashboardTrash"
   | "partnership";
 
 export type AdminPermissionRole =

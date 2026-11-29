@@ -19,6 +19,7 @@ const PERMISSION_ROLES = Object.freeze({
   drafts: Object.freeze(["super_admin", "super_admin_editor", "university_admin"]),
   admins: Object.freeze(["super_admin", "super_admin_editor"]),
   totpReset: Object.freeze(["super_admin"]),
+  dashboardTrash: Object.freeze(["super_admin"]),
   partnership: Object.freeze([]),
 });
 
