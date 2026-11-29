@@ -19,7 +19,7 @@ export default async function AdminInvitationsPage() {
         { label: "Accueil", href: "/" },
         { label: "Ajouter un admin" },
       ]}
-      description="Invitez un compte à rejoindre l'administration Tablino."
+      description="Invitez un compte à rejoindre l'administration MyTablino."
     >
       <AdminCard className="max-w-2xl">
         <p className="mb-5 text-sm text-[color:var(--color-muted-foreground)]">

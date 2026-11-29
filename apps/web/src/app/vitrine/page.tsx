@@ -80,7 +80,7 @@ function Feature({ icon: Icon, title, children }: { icon: LucideIcon; title: str
 const STEPS = [
   {
     title: "L’université crée son espace",
-    text: "Elle s’inscrit, choisit son acronyme et valide le contrat de partenariat. Son adresse Tablino est alors créée.",
+    text: "Elle s’inscrit, choisit son acronyme et valide le contrat de partenariat. Son adresse MyTablino est alors créée.",
   },
   {
     title: "Elle publie ses cours et devoirs",
@@ -110,7 +110,7 @@ const OFFERS = [
 const FAQ = [
   {
     question: "Mon université n’apparaît pas dans la recherche. Que faire ?",
-    answer: "Seules les universités dont le partenariat est validé apparaissent. Parlez-en à l’administration de votre université : elle peut créer son compte Tablino.",
+    answer: "Seules les universités dont le partenariat est validé apparaissent. Parlez-en à l’administration de votre université : elle peut créer son compte MyTablino.",
   },
   {
     question: "Qu’est-ce qu’un code d’accès ?",
@@ -182,7 +182,7 @@ export default async function VitrinePage() {
                 Les cours et devoirs de votre universit&eacute;, rang&eacute;s et toujours &agrave; port&eacute;e de main.
               </h1>
               <p className="mt-5 max-w-xl text-lg text-[color:var(--color-muted-foreground)]">
-                Tablino classe les documents par fili&egrave;re, niveau, ann&eacute;e et mati&egrave;re. Les &eacute;tudiants
+                MyTablino classe les documents par fili&egrave;re, niveau, ann&eacute;e et mati&egrave;re. Les &eacute;tudiants
                 les retrouvent en quelques secondes, sur t&eacute;l&eacute;phone ou sur ordinateur.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -232,7 +232,7 @@ export default async function VitrinePage() {
               Retrouvez un cours ou un devoir par son titre, sa fili&egrave;re ou sa mati&egrave;re.
             </Feature>
             <Feature icon={Smartphone} title="Sur téléphone et ordinateur">
-              Tablino s&rsquo;utilise depuis un navigateur, sans logiciel &agrave; installer.
+              MyTablino s&rsquo;utilise depuis un navigateur, sans logiciel &agrave; installer.
             </Feature>
           </ul>
         </Section>
@@ -244,7 +244,7 @@ export default async function VitrinePage() {
         >
           <ul className="grid gap-8 md:grid-cols-2">
             <Feature icon={Camera} title="Le scan depuis un téléphone">
-              Photographiez plusieurs pages : Tablino les assemble en un PDF dont le texte est reconnu.
+              Photographiez plusieurs pages : MyTablino les assemble en un PDF dont le texte est reconnu.
             </Feature>
             <Feature icon={FolderTree} title="Votre structure, à votre image">
               Fili&egrave;res, cycles, niveaux, ann&eacute;es acad&eacute;miques et mati&egrave;res se cr&eacute;ent depuis l&rsquo;administration.
@@ -296,7 +296,7 @@ export default async function VitrinePage() {
 
         <section id="commencer" aria-labelledby="commencer-titre" className="scroll-mt-20 bg-[color:var(--color-brand)]">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-            <h2 id="commencer-titre" className="text-2xl font-bold text-white sm:text-3xl">Commencer avec Tablino</h2>
+            <h2 id="commencer-titre" className="text-2xl font-bold text-white sm:text-3xl">Commencer avec MyTablino</h2>
             <div className="mt-10 grid items-start gap-6 lg:grid-cols-2">
               <div className="rounded-[var(--radius-rounded)] bg-white p-6">
                 <h3 className="text-lg font-bold text-[color:var(--color-foreground)]">Je suis &eacute;tudiant</h3>
@@ -312,7 +312,7 @@ export default async function VitrinePage() {
               <div className="rounded-[var(--radius-rounded)] bg-white p-6">
                 <h3 className="text-lg font-bold text-[color:var(--color-foreground)]">Je repr&eacute;sente une universit&eacute;</h3>
                 <p className="mb-4 mt-1 text-sm text-[color:var(--color-muted-foreground)]">
-                  Votre universit&eacute; est d&eacute;j&agrave; sur Tablino ? Retrouvez-la pour acc&eacute;der &agrave; la connexion de son administration.
+                  Votre universit&eacute; est d&eacute;j&agrave; sur MyTablino ? Retrouvez-la pour acc&eacute;der &agrave; la connexion de son administration.
                 </p>
                 {adminFinderEntries === null ? (
                   <p role="alert" className="text-sm text-[color:var(--color-muted-foreground)]">Recherche temporairement indisponible.</p>

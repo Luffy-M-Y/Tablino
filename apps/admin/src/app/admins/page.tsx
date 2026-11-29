@@ -24,7 +24,7 @@ export default async function AdminsPage() {
         { label: "Accueil", href: "/" },
         { label: "Admins" },
       ]}
-      description="Gestion des comptes administrateurs Tablino."
+      description="Gestion des comptes administrateurs MyTablino."
     >
       {!actorHasPassword ? (
         <div

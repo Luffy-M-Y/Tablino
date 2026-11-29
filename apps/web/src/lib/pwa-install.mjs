@@ -1,7 +1,7 @@
 // Installation de la plateforme étudiante en appli (PWA), une appli par université.
 // Chaque université a sa propre adresse ({slug}.{domaine}) : l'appli installée s'ouvre toujours dessus.
 
-const APP_NAME = "Tablino";
+const APP_NAME = "MyTablino";
 
 /**
  * @param {unknown} value
@@ -12,7 +12,7 @@ function cleanText(value) {
 }
 
 /**
- * Nom de l'appli : « Tablino-SIGLE » (demande de M-Y du 29/11), « Tablino » sans sigle.
+ * Nom de l'appli : « MyTablino-SIGLE » (demande de M-Y du 29/11), « MyTablino » sans sigle.
  * @param {string} acronym
  * @returns {string}
  */
@@ -21,7 +21,7 @@ function buildAppName(acronym) {
 }
 
 /**
- * Manifeste propre à une université : « Tablino-SIGLE », ouverture sur « / ».
+ * Manifeste propre à une université : « MyTablino-SIGLE », ouverture sur « / ».
  * Sans nom d'université, aucun manifeste.
  * @param {{ name: unknown, acronym: unknown }} university
  * @returns {Record<string, unknown> | null}
@@ -34,7 +34,7 @@ export function buildUniversityWebAppManifest(university) {
     id: "/",
     name: appName,
     short_name: appName,
-    description: "Cours et devoirs de votre université, sur Tablino.",
+    description: "Cours et devoirs de votre université, sur MyTablino.",
     lang: "fr",
     start_url: "/",
     scope: "/",

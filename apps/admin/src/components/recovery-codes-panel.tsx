@@ -52,7 +52,7 @@ export function RecoveryCodesPanel({
             const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
             const link = document.createElement("a");
             link.href = url;
-            link.download = "tablino-codes-de-secours.txt";
+            link.download = "mytablino-codes-de-secours.txt";
             link.click();
             // Révocation différée : certains navigateurs lisent l'URL après le clic.
             setTimeout(() => URL.revokeObjectURL(url), 1000);

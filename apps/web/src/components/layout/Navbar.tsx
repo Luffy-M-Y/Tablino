@@ -13,7 +13,7 @@ export function Navbar({ universityId }: { universityId: string }) {
         <div className="flex h-16 items-center justify-between gap-4">
           <Link
             href="/"
-            aria-label="Tablino — retour à l'accueil"
+            aria-label="MyTablino — retour à l'accueil"
             className={`group flex shrink-0 items-center gap-2 rounded-[var(--radius-rounded)] ${focusRing}`}
           >
             <Image
@@ -25,7 +25,7 @@ export function Navbar({ universityId }: { universityId: string }) {
               className="rounded-lg transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:rotate-0 motion-reduce:group-hover:scale-100"
             />
             <span className="hidden text-lg font-bold leading-tight text-[color:var(--color-brand)] sm:block">
-              Tablino
+              MyTablino
             </span>
           </Link>
 

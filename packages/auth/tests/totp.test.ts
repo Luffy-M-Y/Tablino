@@ -92,10 +92,10 @@ test("secret généré : 32 caractères base32, 20 octets, unique", () => {
 
 test("adresse otpauth : émetteur, compte encodé, paramètres", () => {
   const uri = buildTotpUri({ secret: RFC_SECRET, accountName: "admin+test@exemple.bf" });
-  assert.ok(uri.startsWith("otpauth://totp/Tablino:admin%2Btest%40exemple.bf?"));
+  assert.ok(uri.startsWith("otpauth://totp/MyTablino:admin%2Btest%40exemple.bf?"));
   const params = new URL(uri).searchParams;
   assert.equal(params.get("secret"), RFC_SECRET);
-  assert.equal(params.get("issuer"), "Tablino");
+  assert.equal(params.get("issuer"), "MyTablino");
   assert.equal(params.get("algorithm"), "SHA1");
   assert.equal(params.get("digits"), "6");
   assert.equal(params.get("period"), "30");

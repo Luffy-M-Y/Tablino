@@ -12,7 +12,7 @@ const jakarta = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Tablino — Archive universitaire",
+  title: "MyTablino — Archive universitaire",
   description: "Consultez et téléchargez vos cours et devoirs universitaires.",
   manifest: "/manifest.webmanifest",
   icons: {
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: "Tablino",
+    title: "MyTablino",
     statusBarStyle: "default",
   },
 };

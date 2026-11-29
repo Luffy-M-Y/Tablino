@@ -16,7 +16,7 @@ export default async function AuthAdminSigninPage() {
     <main className="flex min-h-screen items-center justify-center bg-[color:var(--color-page-background)] px-4 py-6 sm:px-6">
       <section className="w-full max-w-sm text-center">
         <p className="mb-3 text-sm font-bold uppercase tracking-widest text-[color:var(--color-admin-header)]">
-          Tablino
+          MyTablino
         </p>
         <h1 className="text-xl font-bold text-[color:var(--color-text)] sm:text-2xl">
           {page.kind === "expired" ? page.message : "Connexion avec Google"}

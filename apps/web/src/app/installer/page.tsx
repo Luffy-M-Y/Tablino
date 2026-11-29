@@ -8,8 +8,8 @@ import { getUniversityAppIdentity } from "@/lib/queries";
 import { getCurrentUniversityIdOrNull } from "@/lib/university";
 import { InstallPanel } from "./install-panel";
 
-// iPhone : le nom sous l'icône vient de apple-mobile-web-app-title (« Tablino » dans le layout),
-// remplacé ici par « Tablino-SIGLE », comme dans le manifeste de l'université.
+// iPhone : le nom sous l'icône vient de apple-mobile-web-app-title (« MyTablino » dans le layout),
+// remplacé ici par « MyTablino-SIGLE », comme dans le manifeste de l'université.
 export async function generateMetadata(): Promise<Metadata> {
   const universityId = await getCurrentUniversityIdOrNull();
   const university = universityId === null ? null : await getUniversityAppIdentity(universityId);
