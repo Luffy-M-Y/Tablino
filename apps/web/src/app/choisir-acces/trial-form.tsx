@@ -22,7 +22,7 @@ export function TrialForm() {
         disabled={pending}
         className={primaryButtonClass}
       >
-        <PendingLabel pending={pending} pendingText="Activation en cours…">Commencer l&rsquo;essai gratuit (1 mois)</PendingLabel>
+        <PendingLabel pending={pending} pendingText="Activation en cours…">Commencer l&rsquo;essai gratuit</PendingLabel>
       </button>
       {state.message !== null ? (
         <p className={`mt-3 ${errorClass}`} role="alert">{state.message}</p>

@@ -1,13 +1,13 @@
 export const instant = false;
 
-import type { CSSProperties } from "react";
-import { Check } from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
+import { Check, Gift, Sparkles, type LucideIcon } from "lucide-react";
 import { PLAN_CONFIG, decideStudentAccess } from "@tablino/db";
 import { forbidden } from "next/navigation";
 import { describeAccessStatus, formatAccessDate } from "@/lib/access-status.mjs";
 import { requireStudentSession } from "@/lib/authorization";
 import { BackButton } from "@/components/ui/BackButton";
-import { PageContainer, cardClass, errorClass, linkClass, mutedClass, primaryButtonClass } from "@/components/ui/kit";
+import { cardClass, errorClass, linkClass, mutedClass, primaryButtonClass } from "@/components/ui/kit";
 import { ClearPaymentParam } from "./clear-payment-param";
 import { TrialForm } from "./trial-form";
 
@@ -34,6 +34,73 @@ const PAYMENT_MESSAGES = {
 } as const;
 
 type PaymentMessageKey = keyof typeof PAYMENT_MESSAGES;
+
+// Inclus dans l'essai : mêmes droits que Pro, une seule fois.
+const TRIAL_FEATURES = [
+  "Mêmes droits que Pro pendant 30 jours",
+  "Téléchargement compris",
+  "Une seule fois par étudiant",
+];
+
+const statusBoxClass = `rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-[color:var(--color-page-background)] px-4 py-3 text-center text-sm ${mutedClass}`;
+
+// Carte d'offre : verticale, étroite, de même hauteur que sa voisine.
+function OfferCard({
+  icon: Icon,
+  title,
+  subtitle,
+  price,
+  priceNote,
+  features,
+  featuresLabel,
+  index,
+  labelledBy,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  subtitle: string;
+  price: string;
+  priceNote: string;
+  features: string[];
+  featuresLabel: string;
+  index: number;
+  labelledBy: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby={labelledBy}
+      style={{ "--tbl-i": index } as CSSProperties}
+      className={`${cardClass} tbl-reveal flex w-full max-w-xs flex-col p-5`}
+    >
+      <div className="flex items-center gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-rounded)] bg-[color:var(--color-brand)] text-white">
+          <Icon size={18} aria-hidden="true" />
+        </span>
+        <div>
+          <h2 id={labelledBy} className="text-lg font-bold leading-tight text-[color:var(--color-text)]">{title}</h2>
+          <p className={`text-xs ${mutedClass}`}>{subtitle}</p>
+        </div>
+      </div>
+      <p className="mt-4 flex items-baseline gap-2">
+        <span className="text-2xl font-bold text-[color:var(--color-text)]">{price}</span>
+        <span className={`text-sm ${mutedClass}`}>{priceNote}</span>
+      </p>
+      <div className="mt-4">{children}</div>
+      <ul className="mt-4 space-y-2 border-t border-[color:var(--color-border)] pt-4" aria-label={featuresLabel}>
+        {features.map((feature) => (
+          <li key={feature} className="flex items-start gap-2 text-sm text-[color:var(--color-text)]">
+            <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[color:var(--color-primary)] text-white">
+              <Check size={11} strokeWidth={3} aria-hidden="true" />
+            </span>
+            {feature}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function isPaymentMessageKey(value: unknown): value is PaymentMessageKey {
   return typeof value === "string" && Object.hasOwn(PAYMENT_MESSAGES, value);
@@ -68,18 +135,24 @@ export default async function ChoisirAccesPage({
   }
 
   return (
-    <PageContainer>
-      <BackButton href="/" className="mb-6">
+    <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+      {/* Page tenue sur un écran : titre sur la ligne du bouton Retour, espaces réduits. */}
+      <div className="relative mb-4 flex min-h-11 items-center justify-center">
+        <BackButton href="/" className="absolute left-0 hidden sm:inline-flex">
+          Retour à l&rsquo;accueil
+        </BackButton>
+        <h1 className="text-2xl font-bold text-[color:var(--color-text)]">Mon acc&egrave;s</h1>
+      </div>
+      <BackButton href="/" className="mb-4 sm:hidden">
         Retour à l&rsquo;accueil
       </BackButton>
-      <h1 className="mb-6 text-center text-2xl font-bold text-[color:var(--color-text)] sm:text-3xl">Mon acc&egrave;s</h1>
 
       {paymentMessage !== null ? (
         <div
           role={paymentMessage.tone === "error" ? "alert" : "status"}
           className={paymentMessage.tone === "error"
-            ? `mb-8 ${errorClass}`
-            : "mb-8 rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-white px-4 py-3 text-sm text-[color:var(--color-text)]"}
+            ? `mx-auto mb-4 max-w-xl ${errorClass}`
+            : "mx-auto mb-4 max-w-xl rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-white px-4 py-3 text-sm text-[color:var(--color-text)]"}
         >
           {paymentMessage.text}
           {paymentMessage.tone === "pending" ? (
@@ -94,79 +167,65 @@ export default async function ChoisirAccesPage({
 
       {/* Pro : le statut est déjà dans la carte Pro (« Offre active jusqu'au … »). */}
       {status.kind !== "pro" ? (
-      <section
-        aria-labelledby="access-status-title"
-        className="mb-6 rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-white p-5"
-      >
-        <h2 id="access-status-title" className={`text-sm font-semibold ${mutedClass}`}>Statut actuel</h2>
-        <p className="mt-1 text-xl font-bold text-[color:var(--color-text)]">{statusTitle}</p>
-        <p className={`mt-1 text-sm ${mutedClass}`}>{statusDetail}</p>
+      <section aria-labelledby="access-status-title" className="mx-auto mb-5 max-w-xl text-center">
+        <h2 id="access-status-title" className="text-base font-bold text-[color:var(--color-text)]">
+          <span className={`font-semibold ${mutedClass}`}>Statut actuel : </span>{statusTitle}
+        </h2>
+        <p className={`text-sm ${mutedClass}`}>{statusDetail}</p>
       </section>
       ) : null}
 
-      <div className={showTrial ? "grid grid-cols-1 gap-6 md:grid-cols-2" : "mx-auto w-full max-w-md"}>
+      <div className="flex flex-wrap items-stretch justify-center gap-6">
         {showTrial ? (
-        <section
-          style={{ "--tbl-i": 0 } as CSSProperties}
-          className={`${cardClass} tbl-reveal`}
+        <OfferCard
+          icon={Gift}
+          title="Essai gratuit"
+          subtitle="Découvrez MyTablino"
+          price="0 FCFA"
+          priceNote="pendant 30 jours"
+          features={TRIAL_FEATURES}
+          featuresLabel="Inclus dans l’essai"
+          index={0}
+          labelledBy="trial-offer-title"
         >
-          <h2 className="mb-2 text-2xl font-bold text-[color:var(--color-text)]">Essai gratuit</h2>
           {status.kind === "trial" ? (
-            <div role="status" className={`rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-[color:var(--color-page-background)] px-4 py-3 text-sm ${mutedClass}`}>
+            <div role="status" className={statusBoxClass}>
               Essai en cours jusqu&rsquo;au {formatAccessDate(status.endsAt)}.
             </div>
           ) : !trialUsed ? (
-            <>
-              <p className={`mb-6 text-sm ${mutedClass}`}>
-                Profitez d&rsquo;un mois d&rsquo;essai avec les m&ecirc;mes droits que Pro, t&eacute;l&eacute;chargement compris, une seule fois.
-              </p>
-              <TrialForm />
-            </>
+            <TrialForm />
           ) : (
-            <div role="status" className={`rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-[color:var(--color-page-background)] px-4 py-3 text-sm ${mutedClass}`}>
+            <div role="status" className={statusBoxClass}>
               Vous avez d&eacute;j&agrave; utilis&eacute; l&rsquo;essai gratuit. Passez &agrave; Pro.
             </div>
           )}
-        </section>
+        </OfferCard>
         ) : null}
 
-        <section
-          aria-labelledby="pro-offer-title"
-          style={{ "--tbl-i": 1 } as CSSProperties}
-          className={`${cardClass} tbl-reveal p-6 sm:p-8`}
+        <OfferCard
+          icon={Sparkles}
+          title="Pro"
+          subtitle="Tous vos cours et devoirs"
+          price={PRO_PRICE_LABEL}
+          priceNote={PRO_DURATION_LABEL}
+          features={PRO_FEATURES}
+          featuresLabel="Inclus dans Pro"
+          index={1}
+          labelledBy="pro-offer-title"
         >
-          <div className="text-center">
-            <h2 id="pro-offer-title" className="text-2xl font-bold text-[color:var(--color-text)]">Pro</h2>
-            <p className="mt-2">
-              <span className="text-4xl font-bold text-[color:var(--color-text)]">{PRO_PRICE_LABEL}</span>
-            </p>
-            <p className={`mt-1 text-sm ${mutedClass}`}>{PRO_DURATION_LABEL}</p>
-          </div>
-          <div className="mt-5">
-            {status.kind === "pro" ? (
-              <div role="status" className={`rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-[color:var(--color-page-background)] px-4 py-3 text-center text-sm ${mutedClass}`}>
-                Offre active jusqu&rsquo;au {formatAccessDate(status.endsAt)}.
-              </div>
-            ) : (
-              <form method="post" action="/paiement/pro">
-                <button type="submit" className={primaryButtonClass}>
-                  Passer &agrave; Pro
-                </button>
-              </form>
-            )}
-          </div>
-          <ul className="mt-5 space-y-3 border-t border-[color:var(--color-border)] pt-5" aria-label="Inclus dans Pro">
-            {PRO_FEATURES.map((feature) => (
-              <li key={feature} className="flex items-start gap-3 text-sm text-[color:var(--color-text)]">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[color:var(--color-primary)] text-white">
-                  <Check size={14} strokeWidth={3} aria-hidden="true" />
-                </span>
-                {feature}
-              </li>
-            ))}
-          </ul>
-        </section>
+          {status.kind === "pro" ? (
+            <div role="status" className={statusBoxClass}>
+              Offre active jusqu&rsquo;au {formatAccessDate(status.endsAt)}.
+            </div>
+          ) : (
+            <form method="post" action="/paiement/pro">
+              <button type="submit" className={primaryButtonClass}>
+                Passer &agrave; Pro
+              </button>
+            </form>
+          )}
+        </OfferCard>
       </div>
-    </PageContainer>
+    </div>
   );
 }
