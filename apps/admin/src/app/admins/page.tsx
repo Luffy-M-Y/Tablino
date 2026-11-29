@@ -1,10 +1,11 @@
-import { ShieldCheck } from "lucide-react";
+import { Building2, ShieldCheck, UserCog } from "lucide-react";
 import { AdminCard } from "@/components/admin-ui";
 import AdminPage from "@/components/admin-page";
 import { listActiveSuperAdmins, listAdminTotpResetTargets } from "@tablino/db";
 import { requireAdminPermission } from "@/lib/authorization";
 import { canRoleUseAdminPermission } from "@/lib/admin-permissions.mjs";
 import { getRoleLabel } from "@/lib/admin-profile.mjs";
+import { groupAdminTotpTargets } from "@/lib/admin-totp-groups.mjs";
 import { getAdminRevocationRows } from "@/lib/admin-revocation-view.mjs";
 import { getAdminRevocationMessage } from "@/lib/admin-revocation-messages.mjs";
 import { RevokeAdminForm } from "./revoke-form";
@@ -16,6 +17,7 @@ export default async function AdminsPage() {
   // Remise à zéro de la 2FA : super admin seul (l'éditeur ne voit pas cette section).
   const totpTargets = canRoleUseAdminPermission(actor.role, "totpReset") ? await listAdminTotpResetTargets() : null;
   const { rows, actorHasPassword } = getAdminRevocationRows(actor, admins);
+  const totpGroups = totpTargets !== null ? groupAdminTotpTargets(totpTargets) : null;
 
   return (
     <AdminPage
@@ -106,19 +108,67 @@ export default async function AdminsPage() {
               </p>
             </div>
           </div>
-          {totpTargets.length > 0 ? (
-            <ul className="divide-y divide-[color:var(--admin-card-border)]">
-              {totpTargets.map((target) => (
-                <TotpResetRow
-                  key={target.id}
-                  targetId={target.id}
-                  targetEmail={target.email}
-                  roleLabel={getRoleLabel(target.role)}
-                  universityName={target.universityName}
-                  totpStatus={target.totpStatus}
-                />
-              ))}
-            </ul>
+          {totpGroups !== null && totpTargets !== null && totpTargets.length > 0 ? (
+            <div className="space-y-8 pt-6">
+              <section aria-labelledby="totp-headquarters-heading">
+                <h3 id="totp-headquarters-heading" className="flex items-center gap-2 text-base font-semibold text-[color:var(--color-text)]">
+                  <UserCog size={18} aria-hidden="true" className="text-[color:var(--admin-icon-color)]" />
+                  Admins du siège
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{totpGroups.headquarters.length}</span>
+                </h3>
+                {totpGroups.headquarters.length > 0 ? (
+                  <ul className="mt-2 divide-y divide-[color:var(--admin-card-border)]">
+                    {totpGroups.headquarters.map((target) => (
+                      <TotpResetRow
+                        key={target.id}
+                        targetId={target.id}
+                        targetEmail={target.email}
+                        roleLabel={getRoleLabel(target.role)}
+                        universityName={null}
+                        totpStatus={target.totpStatus}
+                      />
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm text-[color:var(--color-muted-foreground)]">Aucun admin du siège.</p>
+                )}
+              </section>
+
+              <section aria-labelledby="totp-universities-heading">
+                <h3 id="totp-universities-heading" className="flex items-center gap-2 text-base font-semibold text-[color:var(--color-text)]">
+                  <Building2 size={18} aria-hidden="true" className="text-[color:var(--admin-icon-color)]" />
+                  Admins d&apos;université
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                    {totpGroups.universities.reduce((total, group) => total + group.admins.length, 0)}
+                  </span>
+                </h3>
+                {totpGroups.universities.length > 0 ? (
+                  <div className="mt-3 space-y-4">
+                    {totpGroups.universities.map((group) => (
+                      <div key={group.universityName} className="rounded-[var(--radius-rounded)] border border-[color:var(--admin-card-border)] px-4">
+                        <h4 className="border-b border-[color:var(--admin-card-border)] py-3 text-sm font-semibold text-[color:var(--color-muted-foreground)]">
+                          {group.universityName}
+                        </h4>
+                        <ul className="divide-y divide-[color:var(--admin-card-border)]">
+                          {group.admins.map((target) => (
+                            <TotpResetRow
+                              key={target.id}
+                              targetId={target.id}
+                              targetEmail={target.email}
+                              roleLabel={getRoleLabel(target.role)}
+                              universityName={null}
+                              totpStatus={target.totpStatus}
+                            />
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-sm text-[color:var(--color-muted-foreground)]">Aucun admin d&apos;université.</p>
+                )}
+              </section>
+            </div>
           ) : (
             <p className="py-6 text-center text-sm text-[color:var(--color-muted-foreground)]">
               Aucun compte administrateur actif.
