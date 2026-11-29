@@ -1,0 +1,28 @@
+# MyTablino : application étudiante (apps/web), serveur Next autonome.
+# Copie : /etc/systemd/system/mytablino-web.service
+[Unit]
+Description=MyTablino web (etudiants)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mytablino
+Group=mytablino
+WorkingDirectory=/opt/mytablino/current/web/apps/web
+EnvironmentFile=/etc/mytablino/web.env
+Environment=NODE_ENV=production
+Environment=PORT=3000
+# Jamais HOSTNAME : avec HOSTNAME=127.0.0.1, la vitrine du domaine racine devient « Adresse inconnue »
+# (mesuré le 29/11). Le pare-feu ferme le port 3000 de l'extérieur.
+UnsetEnvironment=HOSTNAME
+ExecStart=/usr/local/bin/node server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

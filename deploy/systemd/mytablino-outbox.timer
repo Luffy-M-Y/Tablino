@@ -1,0 +1,12 @@
+# MyTablino : déclenche mytablino-outbox.service toutes les 2 minutes.
+# Copie : /etc/systemd/system/mytablino-outbox.timer, puis : systemctl enable --now mytablino-outbox.timer
+[Unit]
+Description=MyTablino outbox des alertes admin (toutes les 2 minutes)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target
