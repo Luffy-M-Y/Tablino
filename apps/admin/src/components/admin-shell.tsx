@@ -341,7 +341,13 @@ export function AdminShell({
             aria-label="Navigation super-administrateur"
             className="order-last flex w-full items-center gap-4 overflow-x-auto border-t border-white/20 pt-2 text-sm sm:gap-5"
           >
-            <span className="shrink-0 font-semibold">{profile.roleLabel}</span>
+            {/* Rôle du compte connecté : badge, pas un lien du menu. */}
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white/90">
+              <ShieldCheck size={14} aria-hidden="true" />
+              <span className="sr-only">Connecté en tant que </span>
+              {profile.roleLabel}
+            </span>
+            <span aria-hidden="true" className="h-6 w-px shrink-0 bg-white/25" />
             <ul className="flex shrink-0 items-center gap-2">
               {menuItems.map((item) => {
                 if (item.disabled || !("href" in item)) return null;
