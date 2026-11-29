@@ -21,3 +21,11 @@ test("liens légaux : domaine ou chemin invalide refusé", () => {
     assert.equal(buildLegalLinkUrl({ studentRootDomain: "mytablino.com", secure: true, path }), null, path);
   }
 });
+
+test("garde de mise en ligne de l'admin : même constante que le web, 503 en production", async () => {
+  const { LEGAL_PUBLISHER, decideLegalPublisherRefusal } = await import("@tablino/auth/legal-publisher");
+  const { LEGAL_PUBLISHER: webPublisher } = await import("../../web/src/lib/site-legal.mjs");
+  assert.equal(webPublisher, LEGAL_PUBLISHER);
+  assert.equal(decideLegalPublisherRefusal("production", LEGAL_PUBLISHER), 503);
+  assert.equal(decideLegalPublisherRefusal("development", LEGAL_PUBLISHER), null);
+});
