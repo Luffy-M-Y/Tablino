@@ -4,7 +4,8 @@
   "private": true,
   "main": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./legal-publisher": "./src/legal-publisher.mjs"
   },
   "dependencies": {
     "@tablino/db": "workspace:*",
