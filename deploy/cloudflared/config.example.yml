@@ -1,0 +1,15 @@
+# MyTablino : configuration du tunnel Cloudflare (cloudflared, géré localement).
+# Copie : /etc/cloudflared/config.yml. Remplacer REMPLACER_UUID par l'identifiant du tunnel
+# (affiché par « cloudflared tunnel create mytablino »).
+# Vérifier avant de lancer : cloudflared tunnel --config /etc/cloudflared/config.yml ingress validate
+tunnel: REMPLACER_UUID
+credentials-file: /etc/cloudflared/REMPLACER_UUID.json
+
+# Première règle qui correspond gagnant : le domaine racine d'abord, puis le joker.
+# Le joker couvre un seul niveau (*.mytablino.com) : nginx trie ensuite web et admin.
+ingress:
+  - hostname: mytablino.com
+    service: http://127.0.0.1:8080
+  - hostname: "*.mytablino.com"
+    service: http://127.0.0.1:8080
+  - service: http_status:404
