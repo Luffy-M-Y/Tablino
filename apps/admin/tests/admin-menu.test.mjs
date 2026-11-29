@@ -3,6 +3,7 @@ import test from "node:test";
 import { getAdminPermissionRoles } from "../src/lib/admin-permissions.mjs";
 import {
   ADMIN_MENU_ITEMS,
+  formatAdminMenuBadge,
   getAdminMenuItems,
   shouldShowAdminHeaderNavigation,
 } from "../src/lib/admin-menu.mjs";
@@ -92,4 +93,13 @@ test("returns empty menu for unknown or absent role", () => {
   assert.deepEqual(getAdminMenuItems(undefined), []);
   assert.deepEqual(getAdminMenuItems(""), []);
   assert.deepEqual(ADMIN_MENU_ITEMS.filter((item) => item.disabled), []);
+});
+
+test("compteur du menu : rien à signaler, nombre, plafond 99+", () => {
+  for (const value of [0, -1, 1.5, Number.NaN, "3", null, undefined]) {
+    assert.equal(formatAdminMenuBadge(value), null, String(value));
+  }
+  assert.equal(formatAdminMenuBadge(1), "1");
+  assert.equal(formatAdminMenuBadge(99), "99");
+  assert.equal(formatAdminMenuBadge(100), "99+");
 });

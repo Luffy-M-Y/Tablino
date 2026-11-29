@@ -1,13 +1,26 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { AdminShell } from "@/components/admin-shell";
+import { listPendingUniversitiesForApproval } from "@tablino/db";
+import { AdminShell, type AdminMenuBadges } from "@/components/admin-shell";
+import { canRoleUseAdminPermission } from "@/lib/admin-permissions.mjs";
 import { getAdminProfile, type AdminProfile } from "@/lib/get-admin-profile";
 
 type Breadcrumb = {
   label: string;
   href?: string;
 };
+
+/** Compteur de « Validations » : mêmes universités que la page /approvals. Une erreur n'empêche jamais l'affichage. */
+async function getMenuBadges(role: string): Promise<AdminMenuBadges> {
+  if (!canRoleUseAdminPermission(role, "approvals")) return {};
+  try {
+    return { approvals: (await listPendingUniversitiesForApproval()).length };
+  } catch {
+    console.warn(JSON.stringify({ code: "admin_menu_badge_unavailable" }));
+    return {};
+  }
+}
 
 export default async function AdminPage({
   title,
@@ -27,9 +40,10 @@ export default async function AdminPage({
   children: ReactNode;
 }) {
   const profile = suppliedProfile ?? await getAdminProfile();
+  const menuBadges = await getMenuBadges(profile.role);
 
   return (
-    <AdminShell profile={profile}>
+    <AdminShell profile={profile} menuBadges={menuBadges}>
       <main>
         <nav aria-label="Fil d’Ariane" className="mb-3 text-sm text-[color:var(--color-muted-foreground)]">
           <ol className="flex flex-wrap items-center gap-2">

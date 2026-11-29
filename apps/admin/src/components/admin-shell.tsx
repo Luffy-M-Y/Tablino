@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
+  formatAdminMenuBadge,
   getAdminMenuItems,
   shouldShowAdminHeaderNavigation,
   type AdminMenuEntry,
@@ -77,12 +78,28 @@ type AdminProfile = {
   universityLogoUrl?: string | null;
 };
 
+/** Compteurs du menu, par identifiant d'élément (ex. { approvals: 2 }). */
+export type AdminMenuBadges = Partial<Record<string, number>>;
+
+function MenuBadge({ count, className = "" }: { count: number | undefined; className?: string }) {
+  const label = formatAdminMenuBadge(count);
+  if (label === null) return null;
+  return (
+    <span className={`inline-flex min-w-5 items-center justify-center rounded-full bg-orange-500 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white tabular-nums ${className}`}>
+      {label}
+      <span className="sr-only"> en attente</span>
+    </span>
+  );
+}
+
 export function AdminShell({
   children,
   profile,
+  menuBadges = {},
 }: {
   children: React.ReactNode;
   profile: AdminProfile;
+  menuBadges?: AdminMenuBadges;
 }) {
   const pathname = usePathname();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -358,9 +375,10 @@ export function AdminShell({
                     <Link
                       href={item.href}
                       aria-current={isActive ? "page" : undefined}
-                      className={`block whitespace-nowrap rounded-[var(--radius-rounded)] px-3 py-2 ${headerFocusStyle} ${isActive ? "bg-white/20 font-semibold" : "hover:bg-white/10"}`}
+                      className={`flex items-center gap-2 whitespace-nowrap rounded-[var(--radius-rounded)] px-3 py-2 ${headerFocusStyle} ${isActive ? "bg-white/20 font-semibold" : "hover:bg-white/10"}`}
                     >
                       {item.label}
+                      <MenuBadge count={menuBadges[item.id]} />
                     </Link>
                   </li>
                 );
@@ -434,11 +452,15 @@ export function AdminShell({
                         aria-hidden="true"
                         className={`absolute bottom-2 left-0 top-2 w-0.5 rounded-full ${isActive ? "bg-[color:var(--admin-menu-indicator)]" : "bg-transparent"}`}
                       />
-                      <span className="flex size-10 shrink-0 items-center justify-center">
+                      <span className="relative flex size-10 shrink-0 items-center justify-center">
                         <Icon size={20} aria-hidden="true" />
+                        {formatAdminMenuBadge(menuBadges[item.id]) !== null ? (
+                          <span aria-hidden="true" className="absolute right-1.5 top-1.5 size-2 rounded-full bg-orange-500" />
+                        ) : null}
                       </span>
-                      <span className={`absolute left-14 whitespace-nowrap text-sm md:transition-opacity md:duration-200 motion-reduce:transition-none ${isDesktopMenuExpanded ? "md:opacity-100" : "md:opacity-0"}`}>
+                      <span className={`absolute left-14 flex items-center gap-2 whitespace-nowrap text-sm md:transition-opacity md:duration-200 motion-reduce:transition-none ${isDesktopMenuExpanded ? "md:opacity-100" : "md:opacity-0"}`}>
                         {item.label}
+                        <MenuBadge count={menuBadges[item.id]} />
                       </span>
                     </Link>
                   </li>

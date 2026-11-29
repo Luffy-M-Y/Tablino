@@ -39,3 +39,5 @@ export function getAdminMenuItems(
 ): readonly AdminMenuEntry[];
 
 export function shouldShowAdminHeaderNavigation(role: unknown): boolean;
+
+export function formatAdminMenuBadge(count: unknown): string | null;
