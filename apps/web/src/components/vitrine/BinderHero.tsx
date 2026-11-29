@@ -21,10 +21,11 @@ export function BinderHero() {
   return (
     <figure
       aria-label="Illustration : une matière ouverte dans MyTablino, avec ses cours et son devoir"
+      data-mo-binder
       className="relative mx-auto w-full max-w-lg"
     >
       <div aria-hidden="true" className="absolute -inset-x-4 -bottom-4 top-6 rounded-[1.5rem] bg-[color:var(--color-brand)]/10" />
-      <div className="relative overflow-hidden rounded-[1.25rem] border border-[color:var(--color-border)] bg-white shadow-[0_24px_60px_-24px_rgb(15_42_94/45%)]">
+      <div data-mo-tilt className="relative overflow-hidden rounded-[1.25rem] border border-[color:var(--color-border)] bg-white shadow-[0_24px_60px_-24px_rgb(15_42_94/45%)]">
         <div className="flex items-center gap-2 bg-[color:var(--color-brand)] px-4 py-3">
           <span className="h-2.5 w-2.5 rounded-full bg-white/40" aria-hidden="true" />
           <span className="h-2.5 w-2.5 rounded-full bg-white/40" aria-hidden="true" />
