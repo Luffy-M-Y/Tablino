@@ -1,5 +1,6 @@
 import { Mail, Phone } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { focusRing } from "@/components/ui/kit";
 import {
   CONTACT_EMAIL,
@@ -8,6 +9,7 @@ import {
   buildContactPhoneHref,
   formatContactPhone,
 } from "@/lib/site-contact.mjs";
+import { LEGAL_PAGES } from "@/lib/site-legal.mjs";
 
 const linkClass = `rounded text-sm text-[color:var(--color-on-band-muted)] hover:text-[color:var(--color-on-band)] transition-colors focus-visible:outline-[color:var(--color-ring-on-band)] ${focusRing}`;
 
@@ -31,17 +33,17 @@ export function SiteFooter({ signupUrl }: { signupUrl: string | null }) {
         <nav data-mo-col aria-label="Liens du pied de page">
           <p className="text-sm font-semibold">D&eacute;couvrir</p>
           <ul className="mt-3 space-y-2">
-            <li><a href="#fonctionnement" className={linkClass}>Fonctionnement</a></li>
-            <li><a href="#etudiants" className={linkClass}>Pour les &eacute;tudiants</a></li>
-            <li><a href="#universites" className={linkClass}>Pour les universit&eacute;s</a></li>
-            <li><a href="#offres" className={linkClass}>Offres</a></li>
-            <li><a href="#faq" className={linkClass}>Questions fr&eacute;quentes</a></li>
+            <li><Link href="/#fonctionnement" className={linkClass}>Fonctionnement</Link></li>
+            <li><Link href="/#etudiants" className={linkClass}>Pour les &eacute;tudiants</Link></li>
+            <li><Link href="/#universites" className={linkClass}>Pour les universit&eacute;s</Link></li>
+            <li><Link href="/#offres" className={linkClass}>Offres</Link></li>
+            <li><Link href="/#faq" className={linkClass}>Questions fr&eacute;quentes</Link></li>
           </ul>
         </nav>
         <div data-mo-col>
           <p className="text-sm font-semibold">Commencer</p>
           <ul className="mt-3 space-y-2">
-            <li><a href="#commencer" className={linkClass}>Trouver mon universit&eacute;</a></li>
+            <li><Link href="/#commencer" className={linkClass}>Trouver mon universit&eacute;</Link></li>
             {signupUrl && (
               <li><a href={signupUrl} className={linkClass}>Cr&eacute;er le compte de mon universit&eacute;</a></li>
             )}
@@ -70,9 +72,18 @@ export function SiteFooter({ signupUrl }: { signupUrl: string | null }) {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-[color:var(--color-on-band-muted)] sm:px-6">
-          &copy; MyTablino
-        </p>
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p className="text-xs text-[color:var(--color-on-band-muted)]">&copy; MyTablino</p>
+          <nav aria-label="Informations légales">
+            <ul className="flex flex-wrap gap-x-4">
+              {LEGAL_PAGES.map((page) => (
+                <li key={page.path}>
+                  <a href={page.path} className={`inline-block py-2 ${linkClass}`}>{page.label}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
       </div>
     </footer>
   );

@@ -1,3 +1,4 @@
+import { isLegalPagePath } from "./site-legal.mjs";
 import { inspectUniversityHost } from "./university-host.mjs";
 import { buildTenantUrl } from "./tenant-return-url.mjs";
 
@@ -13,6 +14,18 @@ const AUTHORITY_PATTERN = /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::\d{1,5})?$/i;
  */
 export function isRootSiteHost(host, rootDomain) {
   return inspectUniversityHost(host, rootDomain ?? "").reason === "root_domain";
+}
+
+/**
+ * Chemin interne servi pour un chemin du domaine racine : la vitrine pour « / » et
+ * « /vitrine », « /vitrine/<page> » pour une page légale, null sinon (« Adresse inconnue »).
+ * @param {string} pathname
+ * @returns {string | null}
+ */
+export function getRootSiteRewritePath(pathname) {
+  if (pathname === "/" || pathname === ROOT_SITE_PATH) return ROOT_SITE_PATH;
+  if (isLegalPagePath(pathname)) return ROOT_SITE_PATH + pathname;
+  return null;
 }
 
 /**
