@@ -7,6 +7,9 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+// Nom affiché dans la boîte de réception, quelle que soit l'adresse d'envoi.
+const SENDER_NAME = "MyTablino";
+
 async function sendBrevoEmail({
   to,
   subject,
@@ -32,7 +35,7 @@ async function sendBrevoEmail({
       accept: "application/json",
     },
     body: JSON.stringify({
-      sender: { email: senderEmail },
+      sender: { email: senderEmail, name: SENDER_NAME },
       to: [{ email: to }],
       subject,
       htmlContent,
