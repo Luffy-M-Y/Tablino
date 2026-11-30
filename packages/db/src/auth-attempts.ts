@@ -17,7 +17,6 @@ export type AuthAttemptAction =
   | "verify_code"
   | "password_reset"
   | "password_reset_verify"
-  | "search_ip"
   | "signup_ip"
   | "totp_verify";
 
@@ -35,7 +34,6 @@ export const RATE_LIMITS: Record<AuthAttemptAction, RateLimit> = {
   verify_code: { maxAttempts: 5, windowMs: 900000, blockMs: 900000 },
   password_reset: { maxAttempts: 5, windowMs: 3600000, blockMs: 3600000 },
   password_reset_verify: { maxAttempts: 5, windowMs: 900000, blockMs: 900000 },
-  search_ip: { maxAttempts: 30, windowMs: 900000, blockMs: 900000 },
   signup_ip: { maxAttempts: 10, windowMs: 3600000, blockMs: 3600000 },
   totp_verify: { maxAttempts: 5, windowMs: 900000, blockMs: 900000 },
 };
@@ -43,7 +41,7 @@ export const RATE_LIMITS: Record<AuthAttemptAction, RateLimit> = {
 export function hashAttemptKey(action: AuthAttemptAction, identifier: string): string {
   const normalizedIdentifier = typeof identifier === "string" ? identifier.trim().toLowerCase() : "";
   const value = action + ":" + normalizedIdentifier;
-  if (action === "login_ip" || action === "search_ip" || action === "signup_ip") {
+  if (action === "login_ip" || action === "signup_ip") {
     const secret = process.env.NEXTAUTH_SECRET;
     if (typeof secret !== "string" || secret.length < 16) {
       throw new Error("Secret d'authentification absent pour le hachage de l'adresse IP.");

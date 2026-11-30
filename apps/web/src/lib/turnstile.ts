@@ -1,7 +1,6 @@
 import { getCloudflareClientIp, verifyTurnstileToken, type TurnstileAction } from "@tablino/auth";
 import { headers } from "next/headers";
 import { getCurrentUniversityIdOrNull } from "./university";
-import { getRootSiteTurnstileHostname } from "./root-site.mjs";
 import { getTurnstileExpectedHostname } from "./turnstile-host.mjs";
 import { parseUniversityHostSlugMap } from "./university-host.mjs";
 
@@ -16,15 +15,13 @@ export async function verifyTurnstileForm(
   const token = typeof value === "string" ? value : "";
   const requestHeaders = await headers();
   const host = requestHeaders.get("host");
-  // Recherche de la vitrine : domaine racine seul. Autres actions : hôte d'une université seul.
-  const expectedHostname = action === "university_search"
-    ? getRootSiteTurnstileHostname(host, process.env.ROOT_DOMAIN)
-    : getTurnstileExpectedHostname(
-      host,
-      process.env.ROOT_DOMAIN ?? "",
-      await getCurrentUniversityIdOrNull(),
-      parseUniversityHostSlugMap(process.env.UNIVERSITY_HOST_SLUG_MAP),
-    );
+  // Hôte d'une université seul.
+  const expectedHostname = getTurnstileExpectedHostname(
+    host,
+    process.env.ROOT_DOMAIN ?? "",
+    await getCurrentUniversityIdOrNull(),
+    parseUniversityHostSlugMap(process.env.UNIVERSITY_HOST_SLUG_MAP),
+  );
 
   if (!expectedHostname) {
     console.warn(JSON.stringify({

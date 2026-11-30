@@ -29,16 +29,6 @@ export function getRootSiteRewritePath(pathname) {
 }
 
 /**
- * Nom d'hôte attendu par Turnstile sur le site vitrine, ou null hors du domaine racine.
- * @param {string | null} host
- * @param {string | undefined} rootDomain
- */
-export function getRootSiteTurnstileHostname(host, rootDomain) {
-  if (!isRootSiteHost(host, rootDomain)) return null;
-  return new URL(`http://${host}`).hostname.toLowerCase();
-}
-
-/**
  * Slug d'hôte d'une université : inverse de UNIVERSITY_HOST_SLUG_MAP (hôte vers slug en base).
  * Null si le slug, utilisé tel quel, désignerait une autre université.
  * @param {string} databaseSlug
