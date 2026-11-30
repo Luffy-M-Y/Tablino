@@ -5,11 +5,6 @@ export function isRootSiteHost(host: string | null, rootDomain: string | undefin
 
 export function getRootSiteRewritePath(pathname: string): string | null;
 
-export function getRootSiteTurnstileHostname(
-  host: string | null,
-  rootDomain: string | undefined,
-): string | null;
-
 export function getHostSlugForUniversity(
   databaseSlug: string,
   slugMap?: Readonly<Record<string, string>>,
