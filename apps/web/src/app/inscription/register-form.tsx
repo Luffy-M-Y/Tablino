@@ -27,6 +27,8 @@ export function RegisterForm({ requiresAccessCode }: { requiresAccessCode: boole
   const steps = getRegisterSteps(requiresAccessCode);
   const [step, setStep] = useState<RegisterStepId>("identity");
   const [stepError, setStepError] = useState<string | null>(null);
+  // Erreur du serveur masquée dès qu'on change d'étape ; un nouvel envoi l'affiche à nouveau.
+  const [dismissedState, setDismissedState] = useState<typeof state | null>(null);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -54,6 +56,7 @@ export function RegisterForm({ requiresAccessCode }: { requiresAccessCode: boole
   function goTo(target: RegisterStepId) {
     hasNavigated.current = true;
     setStepError(null);
+    setDismissedState(state);
     if (target !== "review") setTurnstileToken("");
     setStep(target);
   }
@@ -284,7 +287,7 @@ export function RegisterForm({ requiresAccessCode }: { requiresAccessCode: boole
       {stepError !== null ? (
         <p className={errorClass} role="alert">{stepError}</p>
       ) : null}
-      {currentStep.id === "review" && state.message !== null ? (
+      {currentStep.id === "review" && state.message !== null && state !== dismissedState ? (
         <p className={errorClass} role="alert">{state.message}</p>
       ) : null}
 

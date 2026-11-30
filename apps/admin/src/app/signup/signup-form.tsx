@@ -43,6 +43,8 @@ export function SignupForm({ addressDomains }: { addressDomains: SignupAddressDo
   const [state, formAction, pending] = useActionState(signupAction, initialState);
   const [step, setStep] = useState<SignupStepId>("university");
   const [stepError, setStepError] = useState<string | null>(null);
+  // Erreur du serveur masquée dès qu'on change d'étape ; un nouvel envoi l'affiche à nouveau.
+  const [dismissedState, setDismissedState] = useState<typeof state | null>(null);
   const [universityName, setUniversityName] = useState(state.universityName);
   const [acronym, setAcronym] = useState(state.acronym);
   const [locality, setLocality] = useState(state.locality);
@@ -67,6 +69,7 @@ export function SignupForm({ addressDomains }: { addressDomains: SignupAddressDo
   function goTo(target: SignupStepId) {
     hasNavigated.current = true;
     setStepError(null);
+    setDismissedState(state);
     if (target !== "review") setTurnstileToken("");
     setStep(target);
   }
@@ -404,7 +407,7 @@ export function SignupForm({ addressDomains }: { addressDomains: SignupAddressDo
           {stepError}
         </p>
       )}
-      {step === "review" && state.message !== null && (
+      {step === "review" && state.message !== null && state !== dismissedState && (
         <p role="alert" className={errorClass}>
           {state.message}
         </p>
