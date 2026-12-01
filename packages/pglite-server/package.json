@@ -1,0 +1,12 @@
+{
+  "name": "@tablino/pglite-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Base PostgreSQL jetable (PGlite en mémoire) pour les tests d'intégration de @tablino/db. Jamais utilisée par les applications.",
+  "type": "module",
+  "main": "./server.mjs",
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@electric-sql/pglite-socket": "0.3.1"
+  }
+}
