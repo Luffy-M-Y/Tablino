@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { ArrowRight, BookOpen, GraduationCap, Layers, Pencil, Search } from "lucide-react";
 import { AdminEmptyState, AdminSearchField, adminIconButtonClass } from "@/components/admin-ui";
 import { normalizeSearchValue } from "@/lib/search-normalization.mjs";
+import { SearchHighlight } from "@/components/search-highlight";
 import { deleteProgramAction } from "../actions";
 import { DeleteControl } from "../structure-edit-controls";
 
@@ -75,7 +76,7 @@ export function ProgramsSearch({ universityId, programs }: Props) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <h2 className="line-clamp-2 font-semibold leading-snug text-[color:var(--color-text)]">{program.name}</h2>
+                    <h2 className="line-clamp-2 font-semibold leading-snug text-[color:var(--color-text)]"><SearchHighlight text={program.name} query={query} /></h2>
                     <ArrowRight
                       size={18}
                       aria-hidden="true"

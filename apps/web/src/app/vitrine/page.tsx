@@ -29,7 +29,7 @@ import {
 } from "@/lib/root-site.mjs";
 import { parseUniversityHostSlugMap } from "@/lib/university-host.mjs";
 
-const accentLinkClass = `inline-flex h-12 items-center justify-center rounded-[var(--radius-rounded)] bg-[color:var(--color-accent)] px-6 font-semibold text-[color:var(--color-on-accent)] hover:bg-[color-mix(in_srgb,var(--color-accent)_90%,black)] transition duration-200 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${focusRing}`;
+const accentLinkClass = `inline-flex min-h-12 items-center justify-center py-2 text-center leading-snug rounded-[var(--radius-rounded)] bg-[color:var(--color-accent)] px-6 font-semibold text-[color:var(--color-on-accent)] hover:bg-[color-mix(in_srgb,var(--color-accent)_90%,black)] transition duration-200 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${focusRing}`;
 const outlineLinkClass = `inline-flex h-12 items-center justify-center rounded-[var(--radius-rounded)] border border-[color:var(--color-input-border)] bg-white px-6 font-semibold text-[color:var(--color-foreground)] hover:border-[color:var(--color-primary)] transition duration-200 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${focusRing}`;
 const cardHoverClass = "transition duration-300 hover:-translate-y-1 hover:border-[color:var(--color-primary)] hover:shadow-[0_18px_40px_-20px_rgb(15_42_94/40%)] motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 
