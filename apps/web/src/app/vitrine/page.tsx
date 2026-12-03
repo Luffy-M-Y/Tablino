@@ -203,7 +203,7 @@ export default async function VitrinePage() {
       <SiteHeader />
       <main id="main-content" className="flex-1">
         <section id="haut" aria-labelledby="hero-titre" className="overflow-hidden bg-white">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-2">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-2">
             <div>
               <h1
                 id="hero-titre"
@@ -237,7 +237,7 @@ export default async function VitrinePage() {
           <div aria-hidden="true" className="mb-6 hidden h-1 overflow-hidden rounded-full bg-[color:var(--color-border)] lg:block">
             <div data-mo-line className="h-full origin-left rounded-full bg-[color:var(--color-accent)]" />
           </div>
-          <ol className="grid gap-6 md:grid-cols-3">
+          <ol className="grid grid-cols-1 gap-6 md:grid-cols-3">
             {STEPS.map((step, index) => (
               // Deux niveaux : GSAP anime le li (transform), la carte garde son flottement CSS.
               <li key={step.title} data-mo-step>
@@ -262,7 +262,7 @@ export default async function VitrinePage() {
           title="Pour les étudiants"
           intro="Fini les photocopies perdues et les fichiers éparpillés : tout est au même endroit."
         >
-          <ul data-mo="features" className="grid gap-8 md:grid-cols-2">
+          <ul data-mo="features" className="grid grid-cols-1 gap-8 md:grid-cols-2">
             <Feature icon={FolderTree} gesture="folder" title="Un classement clair">
               Chaque document est rang&eacute; dans sa fili&egrave;re, son niveau, son ann&eacute;e et sa mati&egrave;re.
             </Feature>
@@ -283,7 +283,7 @@ export default async function VitrinePage() {
           title="Pour les universités"
           intro="Un espace d’administration pour publier et organiser, à votre adresse."
         >
-          <ul data-mo="features" className="grid gap-8 md:grid-cols-2">
+          <ul data-mo="features" className="grid grid-cols-1 gap-8 md:grid-cols-2">
             <Feature icon={Camera} gesture="camera" title="Le scan depuis un téléphone">
               Photographiez plusieurs pages : MyTablino les assemble en un PDF dont le texte est reconnu.
             </Feature>
@@ -300,7 +300,7 @@ export default async function VitrinePage() {
         </Section>
 
         <Section id="offres" tone="white" title="Offres étudiantes" intro="Commencez par 30 jours d’essai.">
-          <ul data-mo="offers" className="grid gap-6 md:grid-cols-2">
+          <ul data-mo="offers" className="grid grid-cols-1 gap-6 md:grid-cols-2">
             {OFFERS.map((offer, index) => (
               <li key={offer.name} data-mo-from={index % 2 === 0 ? "left" : "right"}>
                 <div
@@ -346,7 +346,7 @@ export default async function VitrinePage() {
           <div aria-hidden="true" data-mo-bg className="vt-grid pointer-events-none absolute -inset-y-24 inset-x-0" />
           <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
             <h2 id="commencer-titre" className="text-2xl font-bold text-white sm:text-3xl">Commencer avec MyTablino</h2>
-            <div className="mt-10 grid items-start gap-6 lg:grid-cols-2">
+            <div className="mt-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
               <div data-mo-start-card className="rounded-[var(--radius-rounded)] bg-white p-6">
                 <h3 className="text-lg font-bold text-[color:var(--color-foreground)]">Je suis &eacute;tudiant</h3>
                 <p className="mb-4 mt-1 text-sm text-[color:var(--color-muted-foreground)]">

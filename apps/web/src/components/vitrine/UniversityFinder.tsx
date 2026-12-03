@@ -92,7 +92,7 @@ export function UniversityFinder({
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold text-[color:var(--color-foreground)]">{university.name}</span>
+                  <span className="block font-semibold text-[color:var(--color-foreground)] [overflow-wrap:anywhere]">{university.name}</span>
                   <span className="block text-sm text-[color:var(--color-muted-foreground)]">
                     {university.locality ? `${university.acronym}, ${university.locality}` : university.acronym}
                     <span className="sr-only"> : {linkHint}</span>

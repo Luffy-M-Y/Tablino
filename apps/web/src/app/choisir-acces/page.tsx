@@ -138,14 +138,11 @@ export default async function ChoisirAccesPage({
     <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
       {/* Page tenue sur un écran : titre sur la ligne du bouton Retour, espaces réduits. */}
       <div className="relative mb-4 flex min-h-11 items-center justify-center">
-        <BackButton href="/" className="absolute left-0 hidden sm:inline-flex">
+        <BackButton href="/" className="absolute left-0" compactOnMobile>
           Retour à l&rsquo;accueil
         </BackButton>
         <h1 className="text-2xl font-bold text-[color:var(--color-text)]">Mon acc&egrave;s</h1>
       </div>
-      <BackButton href="/" className="mb-4 sm:hidden">
-        Retour à l&rsquo;accueil
-      </BackButton>
 
       {paymentMessage !== null ? (
         <div

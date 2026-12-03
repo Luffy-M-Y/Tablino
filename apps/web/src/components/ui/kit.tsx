@@ -114,7 +114,7 @@ export function PageHero({
           : "bg-[linear-gradient(135deg,var(--color-brand),var(--color-primary))]"
       }`}
     >
-      <Image src="/icons/icon-512.png" alt="" width={200} height={200} className="pointer-events-none absolute -right-8 -top-8 hidden rotate-12 rounded-[2.5rem] opacity-15 blur-[2px] sm:block" />
+      <Image src="/icons/icon-512.png" alt="" width={200} height={200} className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rotate-12 rounded-[2rem] opacity-15 blur-[2px] sm:-right-8 sm:-top-8 sm:h-[200px] sm:w-[200px] sm:rounded-[2.5rem]" />
       <div
         className={`relative flex items-center justify-center w-14 h-14 rounded-[var(--radius-rounded)] shrink-0 ${
           isDevoirs ? "bg-black/15" : "bg-white/15"
