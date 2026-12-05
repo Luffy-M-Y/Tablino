@@ -5,6 +5,8 @@ import {
   getSuperAdminDashboardData,
   getSuperAdminLectorDashboardData,
   getSuperAdminRevenue as fetchSuperAdminRevenue,
+  getUniversityPayoutBalance,
+  listUniversityPayouts,
   schema,
 } from "@tablino/db";
 import {
@@ -35,6 +37,22 @@ export async function getDashboardCountsForUniversity(universityId: string) {
   }
 
   return getDashboardCounts(universityId);
+}
+
+/** Versements reçus par l'université de l'admin (accord du 05/12) : solde et registre. */
+export async function getUniversityPayoutSummary(universityId: string) {
+  try {
+    await requireAdminPermission("structure");
+    await requireUniversityAccess("admin", universityId);
+  } catch (error) {
+    return handleGuardError(error);
+  }
+
+  const [balance, payouts] = await Promise.all([
+    getUniversityPayoutBalance(universityId),
+    listUniversityPayouts(universityId),
+  ]);
+  return { balance, payouts };
 }
 
 export async function getSuperAdminDashboard() {
