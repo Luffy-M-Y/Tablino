@@ -5,28 +5,22 @@ import { redirect } from "next/navigation";
 import { buildAdminLoginUrl } from "@/lib/admin-return-url.mjs";
 import { requireApprovedUniversityAdmin } from "@/lib/authorization";
 import { CONTRACT_VERSION } from "@/lib/partnership-contract.mjs";
-import {
-  NOT_MOBILE_PHONE_MESSAGE,
-  checkPayoutPhoneForOperator,
-  detectBurkinaMobileNetwork,
-  validatePartnershipInput,
-} from "@/lib/partnership-validation.mjs";
+import { checkPayoutPhoneForOperator, validatePartnershipInput } from "@/lib/partnership-validation.mjs";
 import { encryptPayoutNumberWithEnv } from "@/lib/payout-encryption.mjs";
+import { hashPayoutPhone } from "@/lib/payout-phone-verification.mjs";
 import {
-  buildWhatsappVerificationLink,
-  generatePayoutPhoneCode,
-  hashPayoutPhone,
-  hashPayoutPhoneCode,
-} from "@/lib/payout-phone-verification.mjs";
-import { notifySuperAdminOfPayoutPhoneRequest } from "@/lib/payout-phone-manual-alert";
+  UNKNOWN_PAYOUT_PHONE_STATUS,
+  getPayoutPhoneVerificationStatus,
+  requestPayoutPhoneManualVerification,
+  startPayoutPhoneVerification,
+  type PayoutPhoneManualRequestResult,
+  type PayoutPhoneVerificationStart,
+  type PayoutPhoneVerificationStatus,
+} from "@/lib/payout-phone-verification-flow";
 import { parseAndValidateBurkinaPhone } from "@/lib/phone-countries";
 import {
   completeUniversityPartnership,
-  createPayoutPhoneChallenge,
-  createPayoutPhoneManualRequest,
-  getPayoutPhoneManualStatus,
   isPayoutPhoneVerified,
-  type PayoutPhoneManualStatus,
   updateUniversityRegistration,
 } from "@tablino/db";
 
@@ -255,9 +249,11 @@ export async function updateRegistrationAction(
   return { ...values, status: "success", message: "Modifications enregistrées." };
 }
 
-export type PayoutPhoneVerificationStart =
-  | { ok: true; link: string; code: string; expiresAt: string }
-  | { ok: false; message: string };
+export type {
+  PayoutPhoneManualRequestResult,
+  PayoutPhoneVerificationStart,
+  PayoutPhoneVerificationStatus,
+} from "@/lib/payout-phone-verification-flow";
 
 /**
  * Demande de vérification du numéro Mobile Money (accord du 03/12) : code de 6 chiffres
@@ -269,59 +265,20 @@ export async function startPayoutPhoneVerificationAction(rawPhone: string): Prom
   if (!phoneResult.ok || phoneResult.phone === null) {
     return { ok: false, message: !phoneResult.ok ? phoneResult.error : "Le numéro de téléphone est obligatoire." };
   }
-  if (detectBurkinaMobileNetwork(phoneResult.phone) === null) {
-    return { ok: false, message: NOT_MOBILE_PHONE_MESSAGE };
-  }
-  const code = generatePayoutPhoneCode();
-  const keyHex = process.env.PAYOUT_ENCRYPTION_KEY;
-  const phoneHash = hashPayoutPhone(phoneResult.phone, keyHex);
-  const codeHash = hashPayoutPhoneCode(code, keyHex);
-  const link = buildWhatsappVerificationLink(process.env.WHATSAPP_BUSINESS_NUMBER, code);
-  if (phoneHash === null || codeHash === null || link === null) {
-    return { ok: false, message: "Vérification indisponible pour le moment. Réessayez plus tard." };
-  }
-  let result;
-  try {
-    result = await createPayoutPhoneChallenge({ userId: user.id, universityId: user.universityId, phoneHash, codeHash });
-  } catch {
-    return { ok: false, message: "Vérification indisponible pour le moment. Réessayez plus tard." };
-  }
-  if (!result.ok) {
-    if (result.reason === "not_authorized" || result.reason === "not_approved") redirect("/");
-    return {
-      ok: false,
-      message: result.reason === "rate_limited"
-        ? "Trop de demandes. Réessayez dans une heure."
-        : "Vérification impossible. Réessayez.",
-    };
-  }
-  return { ok: true, link, code, expiresAt: result.expiresAt.toISOString() };
+  const result = await startPayoutPhoneVerification(user, phoneResult.phone);
+  if (result === null) redirect("/");
+  return result;
 }
-
-export type PayoutPhoneVerificationStatus = { verified: boolean; manual: PayoutPhoneManualStatus | null };
 
 /**
  * État de la vérification du numéro saisi (WhatsApp ou siège), lu par la page pendant l'attente.
  */
 export async function getPayoutPhoneVerificationStatusAction(rawPhone: string): Promise<PayoutPhoneVerificationStatus> {
   const user = await requireApprovedUniversityAdmin();
-  const unknown: PayoutPhoneVerificationStatus = { verified: false, manual: null };
   const phoneResult = parseAndValidateBurkinaPhone(typeof rawPhone === "string" ? rawPhone : "");
-  if (!phoneResult.ok || phoneResult.phone === null) return unknown;
-  const phoneHash = hashPayoutPhone(phoneResult.phone, process.env.PAYOUT_ENCRYPTION_KEY);
-  if (phoneHash === null) return unknown;
-  try {
-    const [verified, manual] = await Promise.all([
-      isPayoutPhoneVerified({ universityId: user.universityId, phoneHash }),
-      getPayoutPhoneManualStatus({ universityId: user.universityId, phoneHash }),
-    ]);
-    return { verified, manual };
-  } catch {
-    return unknown;
-  }
+  if (!phoneResult.ok || phoneResult.phone === null) return UNKNOWN_PAYOUT_PHONE_STATUS;
+  return getPayoutPhoneVerificationStatus(user.universityId, phoneResult.phone);
 }
-
-export type PayoutPhoneManualRequestResult = { ok: true } | { ok: false; message: string };
 
 /**
  * Secours sans WhatsApp (accord du 04/12) : demande de vérification par le siège, numéro chiffré.
@@ -333,35 +290,7 @@ export async function requestPayoutPhoneManualVerificationAction(rawPhone: strin
   if (!phoneResult.ok || phoneResult.phone === null) {
     return { ok: false, message: !phoneResult.ok ? phoneResult.error : "Le numéro de téléphone est obligatoire." };
   }
-  if (detectBurkinaMobileNetwork(phoneResult.phone) === null) {
-    return { ok: false, message: NOT_MOBILE_PHONE_MESSAGE };
-  }
-  const unavailable = { ok: false, message: "Demande impossible pour le moment. Réessayez plus tard." } as const;
-  const phoneHash = hashPayoutPhone(phoneResult.phone, process.env.PAYOUT_ENCRYPTION_KEY);
-  if (phoneHash === null) return unavailable;
-  let phoneEncrypted: string;
-  try {
-    phoneEncrypted = encryptPayoutNumberWithEnv(phoneResult.phone);
-  } catch {
-    return unavailable;
-  }
-  let result;
-  try {
-    result = await createPayoutPhoneManualRequest({ userId: user.id, universityId: user.universityId, phoneHash, phoneEncrypted });
-  } catch {
-    return unavailable;
-  }
-  if (!result.ok) {
-    if (result.reason === "not_authorized" || result.reason === "not_approved") redirect("/");
-    return {
-      ok: false,
-      message: result.reason === "already_pending"
-        ? "Une demande pour un autre numéro attend déjà la réponse du siège."
-        : "Demande impossible. Réessayez.",
-    };
-  }
-  if (result.created) {
-    await notifySuperAdminOfPayoutPhoneRequest(result.university);
-  }
-  return { ok: true };
+  const result = await requestPayoutPhoneManualVerification(user, phoneResult.phone);
+  if (result === null) redirect("/");
+  return result;
 }

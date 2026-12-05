@@ -110,9 +110,15 @@ test("createPayoutPhoneChallenge : refusé pour un compte révoqué, un autre r�
   assert.deepEqual(await createPayoutPhoneChallenge(input, missing.database), { ok: false, reason: "not_authorized" });
 });
 
-test("createPayoutPhoneChallenge : université non approved → refus", async () => {
-  for (const status of ["pending", "active"]) {
-    const fake = createMemoryDatabase({ selectedRows: [[ADMIN], [{ status }]] });
+test("createPayoutPhoneChallenge : université active (activée avant la vérification) → code de 10 min", async () => {
+  const fake = createMemoryDatabase({ selectedRows: [[ADMIN], [{ status: "active" }], [{ total: 0 }]] });
+  assert.deepEqual(await createPayoutPhoneChallenge(input, fake.database), { ok: true, expiresAt: new Date(NOW.getTime() + PAYOUT_PHONE_CODE_TTL_MS) });
+  assert.equal(fake.inserts.length, 1);
+});
+
+test("createPayoutPhoneChallenge : université pending ou absente → refus", async () => {
+  for (const rows of [[{ status: "pending" }], [{ status: "inconnu" }], []]) {
+    const fake = createMemoryDatabase({ selectedRows: [[ADMIN], rows] });
     assert.deepEqual(await createPayoutPhoneChallenge(input, fake.database), { ok: false, reason: "not_approved" });
     assert.equal(fake.inserts.length, 0);
   }
@@ -197,7 +203,16 @@ test("createPayoutPhoneManualRequest : une seule demande ouverte (même numéro 
   assert.equal(other.inserts.length, 0);
 });
 
-test("createPayoutPhoneManualRequest : refus pour compte révoqué, autre rôle, autre université, université non approved, entrée invalide", async () => {
+test("createPayoutPhoneManualRequest : université active (activée avant la vérification) → demande créée", async () => {
+  const fake = createMemoryDatabase({ selectedRows: [[ADMIN], [{ status: "active", name: "Université U", acronym: "UU" }], []] });
+  assert.deepEqual(
+    await createPayoutPhoneManualRequest(manualInput, fake.database),
+    { ok: true, created: true, university: { name: "Université U", acronym: "UU" } },
+  );
+  assert.equal(fake.inserts.length, 1);
+});
+
+test("createPayoutPhoneManualRequest : refus pour compte révoqué, autre rôle, autre université, université pending, entrée invalide", async () => {
   for (const user of [
     { ...ADMIN, revokedAt: new Date("2026-12-01T00:00:00.000Z") },
     { ...ADMIN, role: "super_admin" },
@@ -207,7 +222,7 @@ test("createPayoutPhoneManualRequest : refus pour compte révoqué, autre rôle,
     assert.deepEqual(await createPayoutPhoneManualRequest(manualInput, fake.database), { ok: false, reason: "not_authorized" });
     assert.equal(fake.inserts.length, 0);
   }
-  for (const status of ["pending", "active"]) {
+  for (const status of ["pending", "inconnu"]) {
     const fake = createMemoryDatabase({ selectedRows: [[ADMIN], [{ status }]] });
     assert.deepEqual(await createPayoutPhoneManualRequest(manualInput, fake.database), { ok: false, reason: "not_approved" });
     assert.equal(fake.inserts.length, 0);
@@ -270,7 +285,15 @@ test("decidePayoutPhoneManualRequest : refus → aucun e-mail ; demandeur révoq
   }
 });
 
-test("decidePayoutPhoneManualRequest : refus hors super admin, demande absente ou déjà décidée, université non approved", async () => {
+test("decidePayoutPhoneManualRequest : université active → numéro vérifié", async () => {
+  const fake = createMemoryDatabase({
+    selectedRows: [[SUPER], [PENDING_REQUEST], [{ name: "Université U", status: "active" }], [{ email: "admin@u.bf", role: "university_admin", universityId: "univ-1", revokedAt: null }]],
+  });
+  assert.deepEqual(await decidePayoutPhoneManualRequest(decideInput, fake.database), { ok: true, universityName: "Université U", notifyEmail: "admin@u.bf" });
+  assert.deepEqual(fake.updates[0]?.values, { status: "approved", decidedBy: "chef", decidedAt: NOW });
+});
+
+test("decidePayoutPhoneManualRequest : refus hors super admin, demande absente ou déjà décidée, université pending", async () => {
   for (const actor of [{ role: "super_admin_editor", revokedAt: null }, { role: "super_admin", revokedAt: NOW }]) {
     const fake = createMemoryDatabase({ selectedRows: [[actor]] });
     assert.deepEqual(await decidePayoutPhoneManualRequest(decideInput, fake.database), { ok: false, reason: "not_authorized" });
@@ -281,9 +304,12 @@ test("decidePayoutPhoneManualRequest : refus hors super admin, demande absente o
   const decided = createMemoryDatabase({ selectedRows: [[SUPER], [{ ...PENDING_REQUEST, status: "approved" }]] });
   assert.deepEqual(await decidePayoutPhoneManualRequest(decideInput, decided.database), { ok: false, reason: "already_decided" });
   assert.equal(decided.updates.length, 0);
-  const active = createMemoryDatabase({ selectedRows: [[SUPER], [PENDING_REQUEST], [{ name: "U", status: "active" }]] });
-  assert.deepEqual(await decidePayoutPhoneManualRequest(decideInput, active.database), { ok: false, reason: "not_approved" });
-  assert.equal(active.updates.length, 0);
+  const pending = createMemoryDatabase({ selectedRows: [[SUPER], [PENDING_REQUEST], [{ name: "U", status: "pending" }]] });
+  assert.deepEqual(await decidePayoutPhoneManualRequest(decideInput, pending.database), { ok: false, reason: "not_approved" });
+  assert.equal(pending.updates.length, 0);
+  const gone = createMemoryDatabase({ selectedRows: [[SUPER], [PENDING_REQUEST], []] });
+  assert.deepEqual(await decidePayoutPhoneManualRequest(decideInput, gone.database), { ok: false, reason: "not_approved" });
+  assert.equal(gone.updates.length, 0);
   const bad = createMemoryDatabase();
   assert.deepEqual(
     await decidePayoutPhoneManualRequest({ ...decideInput, decision: "autre" as never }, bad.database),

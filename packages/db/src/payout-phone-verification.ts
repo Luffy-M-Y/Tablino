@@ -1,14 +1,21 @@
-import { and, asc, count, desc, eq, gt, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { db as sharedDb } from "./client";
 import * as schema from "./schema";
 
 // Vérification du numéro Mobile Money par WhatsApp (accord du 03/12). Les empreintes HMAC
 // du numéro et du code sont calculées par l'application ; la base ne voit jamais le code.
+// Ouverte aussi aux universités actives (accord du 05/12) : celles activées avant la
+// vérification vérifient le numéro déjà enregistré depuis leur accueil.
 
 type PayoutPhoneDatabase = typeof sharedDb;
 
 async function resolveDatabase(database?: PayoutPhoneDatabase): Promise<PayoutPhoneDatabase> {
   return database ?? (await import("./client")).db;
+}
+
+/** Statuts d'université admis pour la vérification du numéro. */
+function canVerifyPayoutPhone(status: unknown): boolean {
+  return status === "approved" || status === "active";
 }
 
 /** Durée de validité d'un code : 10 minutes. */
@@ -58,7 +65,7 @@ export async function createPayoutPhoneChallenge(
       .from(schema.universities)
       .where(eq(schema.universities.id, input.universityId))
       .for("update");
-    if (!university || university.status !== "approved") {
+    if (!university || !canVerifyPayoutPhone(university.status)) {
       return { ok: false, reason: "not_approved" } as const;
     }
 
@@ -180,7 +187,7 @@ export async function createPayoutPhoneManualRequest(
       .from(schema.universities)
       .where(eq(schema.universities.id, input.universityId))
       .for("update");
-    if (!university || university.status !== "approved") {
+    if (!university || !canVerifyPayoutPhone(university.status)) {
       return { ok: false, reason: "not_approved" } as const;
     }
 
@@ -240,7 +247,7 @@ export type PendingPayoutPhoneManualRequest = {
   createdAt: Date;
 };
 
-/** Demandes ouvertes des universités encore au statut approved, plus anciennes d'abord. */
+/** Demandes ouvertes des universités approved ou active, plus anciennes d'abord. */
 export async function listPendingPayoutPhoneManualRequests(
   database?: PayoutPhoneDatabase,
 ): Promise<PendingPayoutPhoneManualRequest[]> {
@@ -261,7 +268,7 @@ export async function listPendingPayoutPhoneManualRequests(
     .leftJoin(schema.users, eq(schema.payoutPhoneManualRequests.requestedBy, schema.users.id))
     .where(and(
       eq(schema.payoutPhoneManualRequests.status, "pending"),
-      eq(schema.universities.status, "approved"),
+      inArray(schema.universities.status, ["approved", "active"]),
     ))
     .orderBy(asc(schema.payoutPhoneManualRequests.createdAt));
 }
@@ -309,7 +316,7 @@ export async function decidePayoutPhoneManualRequest(
       .select({ name: schema.universities.name, status: schema.universities.status })
       .from(schema.universities)
       .where(eq(schema.universities.id, request.universityId));
-    if (!university || university.status !== "approved") {
+    if (!university || !canVerifyPayoutPhone(university.status)) {
       return { ok: false, reason: "not_approved" } as const;
     }
 
