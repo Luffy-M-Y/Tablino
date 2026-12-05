@@ -1,9 +1,11 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useCallback, useState } from "react";
 import { inputClass, labelClass, errorClass, primaryButtonClass } from "@/components/auth-ui";
 import { ALLOWED_OPERATORS } from "@/lib/partnership-validation.mjs";
 import { DEFAULT_PHONE_COUNTRY, PHONE_COUNTRIES } from "@/lib/phone-countries";
+import { validateBurkinaPhone } from "@/lib/phone-validation.mjs";
+import { PayoutPhoneVerification } from "./payout-phone-verification";
 import {
   completePartnershipAction,
   type PartnershipActionState,
@@ -20,7 +22,16 @@ export function PartnershipForm({ addressReady }: { addressReady: boolean }) {
   const [holderName, setHolderName] = useState("");
   const [phone, setPhone] = useState("");
   const [accepted, setAccepted] = useState(false);
+  // Attestations de l'établissement (accord du 05/12).
+  const [authorsConsent, setAuthorsConsent] = useState(false);
+  const [contentResponsibility, setContentResponsibility] = useState(false);
   const [addressesConfirmed, setAddressesConfirmed] = useState(false);
+  // Numéro vérifié par WhatsApp (accord du 03/12) : vaut seulement pour le numéro saisi.
+  const [verifiedPhone, setVerifiedPhone] = useState<string | null>(null);
+  const phoneCheck = validateBurkinaPhone(phone);
+  const normalizedPhone = phoneCheck.ok && phoneCheck.phone ? phoneCheck.phone : null;
+  const phoneVerified = normalizedPhone !== null && verifiedPhone === normalizedPhone;
+  const handleVerified = useCallback((value: string) => setVerifiedPhone(value), []);
 
   const isSubmitDisabled =
     pending ||
@@ -28,7 +39,10 @@ export function PartnershipForm({ addressReady }: { addressReady: boolean }) {
     !addressesConfirmed ||
     holderName.trim().length < 2 ||
     !phone.trim() ||
-    !accepted;
+    !phoneVerified ||
+    !accepted ||
+    !authorsConsent ||
+    !contentResponsibility;
 
   return (
     <form
@@ -151,6 +165,12 @@ export function PartnershipForm({ addressReady }: { addressReady: boolean }) {
         {state.errors?.phone && (
           <p className="mt-1 text-xs font-medium text-[color:var(--color-destructive-text)]">{state.errors.phone}</p>
         )}
+        <PayoutPhoneVerification
+          key={normalizedPhone ?? "aucun"}
+          phone={phone}
+          normalizedPhone={normalizedPhone}
+          onVerified={handleVerified}
+        />
       </div>
 
       <div className="pt-2">
@@ -165,11 +185,51 @@ export function PartnershipForm({ addressReady }: { addressReady: boolean }) {
             className="mt-1 h-4 w-4 rounded border-[color:var(--color-input-border)] text-[color:var(--color-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-ring)]"
           />
           <span className="text-sm text-[color:var(--color-foreground)]">
-            J’accepte les clauses du contrat de partenariat et la part qui revient à l’université.
+            J’accepte les conditions de publication et la part qui revient à l’établissement.
           </span>
         </label>
         {state.errors?.acceptContract && (
           <p className="mt-1 text-xs font-medium text-[color:var(--color-destructive-text)]">{state.errors.acceptContract}</p>
+        )}
+      </div>
+
+      <div>
+        <label className="flex items-start gap-3 cursor-pointer">
+          <input
+            id="certifyAuthorsConsent"
+            name="certifyAuthorsConsent"
+            type="checkbox"
+            required
+            checked={authorsConsent}
+            onChange={(e) => setAuthorsConsent(e.target.checked)}
+            className="mt-1 h-4 w-4 rounded border-[color:var(--color-input-border)] text-[color:var(--color-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-ring)]"
+          />
+          <span className="text-sm text-[color:var(--color-foreground)]">
+            Je certifie que l’établissement a obtenu l’autorisation des auteurs pour publier ces archives.
+          </span>
+        </label>
+        {state.errors?.certifyAuthorsConsent && (
+          <p className="mt-1 text-xs font-medium text-[color:var(--color-destructive-text)]">{state.errors.certifyAuthorsConsent}</p>
+        )}
+      </div>
+
+      <div>
+        <label className="flex items-start gap-3 cursor-pointer">
+          <input
+            id="acceptContentResponsibility"
+            name="acceptContentResponsibility"
+            type="checkbox"
+            required
+            checked={contentResponsibility}
+            onChange={(e) => setContentResponsibility(e.target.checked)}
+            className="mt-1 h-4 w-4 rounded border-[color:var(--color-input-border)] text-[color:var(--color-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-ring)]"
+          />
+          <span className="text-sm text-[color:var(--color-foreground)]">
+            Je comprends que l’établissement est seul responsable du contenu publié.
+          </span>
+        </label>
+        {state.errors?.acceptContentResponsibility && (
+          <p className="mt-1 text-xs font-medium text-[color:var(--color-destructive-text)]">{state.errors.acceptContentResponsibility}</p>
         )}
       </div>
 
@@ -180,7 +240,7 @@ export function PartnershipForm({ addressReady }: { addressReady: boolean }) {
           disabled={isSubmitDisabled}
           className={primaryButtonClass}
         >
-          <PendingLabel pending={pending} pendingText={"Validation en cours…"}>{"Accepter le contrat et finaliser le partenariat"}</PendingLabel>
+          <PendingLabel pending={pending} pendingText={"Validation en cours…"}>{"Valider et ouvrir l’espace"}</PendingLabel>
         </button>
       </div>
     </form>

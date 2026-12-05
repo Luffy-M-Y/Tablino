@@ -20,10 +20,12 @@ import {
   Layers,
   ScanLine,
   Upload,
+  Users,
 } from "lucide-react";
 import { getAdminProfile } from "@/lib/get-admin-profile";
 import type { AdminProfile } from "@/lib/get-admin-profile";
 import { AdminLinkCard } from "@/components/admin-ui";
+import { AnimatedCount } from "@/components/animated-count";
 import { StudentAccessCard } from "@/components/student-access-card";
 import { UniversityOverviewCard } from "@/components/university-overview-card";
 import { DashboardTrashButton } from "@/components/dashboard-trash";
@@ -292,6 +294,27 @@ export default async function HomePage() {
       description={`Bienvenue dans votre espace d’administration${university ? ` — ${university.name}` : ""}.`}
       profile={profile}
     >
+        {counts ? (
+          // Étudiants inscrits dans l'université, quelle que soit leur offre (demande de M-Y du 03/12).
+          <section
+            aria-labelledby="students-count-heading"
+            className="mb-6 flex items-center gap-4 rounded-[var(--radius-rounded)] border border-[color:var(--admin-card-border)] bg-[color:var(--admin-card-background)] p-4 shadow-[var(--admin-card-shadow)]"
+          >
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[color:var(--admin-icon-background)] text-[color:var(--admin-icon-color)]">
+              <Users size={22} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 id="students-count-heading" className="text-sm font-medium text-[color:var(--color-muted-foreground)]">
+                &Eacute;tudiants inscrits
+              </h2>
+              <p className="text-3xl font-bold tabular-nums leading-tight text-[color:var(--color-text)]">
+                <AnimatedCount value={counts.students} />
+              </p>
+              <p className="text-xs text-[color:var(--color-muted-foreground)]">Essai gratuit, Pro ou sans offre</p>
+            </div>
+          </section>
+        ) : null}
+
         {studentAccess && studentInstallUrl && studentInstallQr ? (
           <StudentAccessCard universityName={studentAccess.name} url={studentInstallUrl} qr={studentInstallQr} />
         ) : null}

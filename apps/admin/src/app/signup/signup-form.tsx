@@ -213,7 +213,7 @@ export function SignupForm({ addressDomains }: { addressDomains: SignupAddressDo
                   </div>
                 </dl>
                 <p className="mt-2 text-xs text-[color:var(--color-muted-foreground)]">
-                  Confirm&eacute;e &agrave; la validation du contrat de partenariat.
+                  Confirm&eacute;e &agrave; l&rsquo;acceptation des conditions de publication.
                 </p>
               </>
             ) : (

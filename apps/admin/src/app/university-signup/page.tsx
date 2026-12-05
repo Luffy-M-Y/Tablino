@@ -27,7 +27,7 @@ export default async function UniversitySignupPage({
   const privacyUrl = buildLegalLinkUrl({ studentRootDomain, secure, path: LEGAL_LINK_PATHS.privacy });
 
   return (
-    <AuthShell title="Inscription de votre universit&eacute;" wide>
+    <AuthShell title="Inscription de votre universit&eacute;" subtitle="Inscrivez votre établissement et publiez vos archives sur MyTablino." wide>
       {payload === null ? (
         <section className={authCardClass}>
           <p role="alert" className="mb-4 text-sm text-[color:var(--color-muted-foreground)]">

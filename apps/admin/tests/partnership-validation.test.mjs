@@ -14,6 +14,8 @@ test("validatePartnershipInput accepts valid inputs with whitelisted operators",
     operator: "Orange Money",
     holderName: "Université Joseph Ki-Zerbo",
     acceptContract: true,
+    certifyAuthorsConsent: true,
+    acceptContentResponsibility: true,
   });
   assert.equal(resultOrange.ok, true);
   if (resultOrange.ok) {
@@ -21,6 +23,8 @@ test("validatePartnershipInput accepts valid inputs with whitelisted operators",
       operator: "Orange Money",
       holderName: "Université Joseph Ki-Zerbo",
       acceptContract: true,
+      certifyAuthorsConsent: true,
+      acceptContentResponsibility: true,
     });
   }
 
@@ -28,6 +32,8 @@ test("validatePartnershipInput accepts valid inputs with whitelisted operators",
     operator: "  Moov Money  ",
     holderName: "  Agent Comptable  ",
     acceptContract: "on",
+    certifyAuthorsConsent: true,
+    acceptContentResponsibility: true,
   });
   assert.equal(resultMoov.ok, true);
   if (resultMoov.ok) {
@@ -35,6 +41,8 @@ test("validatePartnershipInput accepts valid inputs with whitelisted operators",
       operator: "Moov Money",
       holderName: "Agent Comptable",
       acceptContract: true,
+      certifyAuthorsConsent: true,
+      acceptContentResponsibility: true,
     });
   }
 });
@@ -46,6 +54,8 @@ test("validatePartnershipInput rejects non-whitelisted operator", () => {
       operator: op,
       holderName: "Agent Comptable",
       acceptContract: true,
+      certifyAuthorsConsent: true,
+      acceptContentResponsibility: true,
     });
     assert.equal(res.ok, false);
     if (!res.ok) {
@@ -61,6 +71,8 @@ test("validatePartnershipInput enforces holder name length between 2 and 100 aft
       operator: "Orange Money",
       holderName: name,
       acceptContract: true,
+      certifyAuthorsConsent: true,
+      acceptContentResponsibility: true,
     });
     assert.equal(res.ok, false);
     if (!res.ok) {
@@ -73,6 +85,8 @@ test("validatePartnershipInput enforces holder name length between 2 and 100 aft
     operator: "Orange Money",
     holderName: `  ${exactly100}  `,
     acceptContract: true,
+    certifyAuthorsConsent: true,
+    acceptContentResponsibility: true,
   });
   assert.equal(valid100.ok, true);
 
@@ -81,6 +95,8 @@ test("validatePartnershipInput enforces holder name length between 2 and 100 aft
     operator: "Orange Money",
     holderName: tooLong,
     acceptContract: true,
+    certifyAuthorsConsent: true,
+    acceptContentResponsibility: true,
   });
   assert.equal(invalid101.ok, false);
   if (!invalid101.ok) {
@@ -95,6 +111,8 @@ test("validatePartnershipInput requires contract acceptance", () => {
       operator: "Orange Money",
       holderName: "Titulaire Valide",
       acceptContract: accept,
+      certifyAuthorsConsent: true,
+      acceptContentResponsibility: true,
     });
     assert.equal(res.ok, false);
     if (!res.ok) {
@@ -111,3 +129,34 @@ test("validatePartnershipInput handles null or non-object input", () => {
   assert.equal(resUndefined.ok, false);
 });
 
+
+test("validatePartnershipInput requires both establishment attestations", () => {
+  const invalid = [false, null, undefined, "", "off", "no"];
+  for (const value of invalid) {
+    const withoutConsent = validatePartnershipInput({
+      operator: "Orange Money",
+      holderName: "Titulaire Valide",
+      acceptContract: true,
+      certifyAuthorsConsent: value,
+      acceptContentResponsibility: true,
+    });
+    assert.equal(withoutConsent.ok, false);
+    if (!withoutConsent.ok) {
+      assert.ok(withoutConsent.errors.certifyAuthorsConsent);
+      assert.equal(withoutConsent.errors.acceptContentResponsibility, undefined);
+    }
+
+    const withoutResponsibility = validatePartnershipInput({
+      operator: "Orange Money",
+      holderName: "Titulaire Valide",
+      acceptContract: "on",
+      certifyAuthorsConsent: "on",
+      acceptContentResponsibility: value,
+    });
+    assert.equal(withoutResponsibility.ok, false);
+    if (!withoutResponsibility.ok) {
+      assert.ok(withoutResponsibility.errors.acceptContentResponsibility);
+      assert.equal(withoutResponsibility.errors.certifyAuthorsConsent, undefined);
+    }
+  }
+});

@@ -1,4 +1,5 @@
-export const CONTRACT_VERSION = "v1";
+// v2 (05/12) : deux attestations ajoutées (autorisation des auteurs, responsabilité du contenu).
+export const CONTRACT_VERSION = "v2";
 
 export function formatSharePercentage(revenueShareBps) {
   const value = Number((revenueShareBps / 100).toFixed(2));

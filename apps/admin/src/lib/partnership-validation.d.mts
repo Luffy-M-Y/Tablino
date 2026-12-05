@@ -5,6 +5,8 @@ export type PartnershipValidationInput = {
   operator?: unknown;
   holderName?: unknown;
   acceptContract?: unknown;
+  certifyAuthorsConsent?: unknown;
+  acceptContentResponsibility?: unknown;
 };
 
 export type PartnershipValidationSuccess = {
@@ -13,6 +15,8 @@ export type PartnershipValidationSuccess = {
     operator: AllowedOperator;
     holderName: string;
     acceptContract: true;
+    certifyAuthorsConsent: true;
+    acceptContentResponsibility: true;
   };
 };
 
