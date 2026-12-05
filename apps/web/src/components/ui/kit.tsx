@@ -1,6 +1,10 @@
 import Image from "next/image";
 import type { ComponentType, ReactNode } from "react";
 
+/** Pastille du sigle de l'université à côté de « MyTablino » (demande du 04/12). */
+export const universityTagClass =
+  "rounded-full bg-[color:var(--color-brand)]/10 px-2 py-0.5 text-xs font-bold tracking-wide text-[color:var(--color-brand)]";
+
 export const focusRing =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-ring)]";
 
@@ -49,42 +53,6 @@ export const variantStyles = {
       "bg-[color-mix(in_srgb,var(--color-accent)_15%,white)] text-[color:var(--color-text)] border-[color:var(--color-accent)]",
   },
 };
-
-export function AuthShell({
-  title,
-  subtitle,
-  wide = false,
-  children,
-}: {
-  title: ReactNode;
-  subtitle?: ReactNode;
-  wide?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className="tbl-reveal mx-auto flex items-center justify-center px-4 py-4 sm:py-6">
-      <div className={`w-full ${wide ? "max-w-md" : "max-w-sm"}`}>
-        <p className="mb-2 flex items-center justify-center gap-2 text-base font-bold text-[color:var(--color-brand)]">
-          <Image src="/icons/icon-192.png" alt="" width={32} height={32} priority className="rounded-lg" />
-          MyTablino
-        </p>
-        <h1
-          className={`text-center text-xl font-bold text-[color:var(--color-text)] ${
-            subtitle ? "" : "mb-4"
-          }`}
-        >
-          {title}
-        </h1>
-        {subtitle ? (
-          <p className="mb-4 mt-1 text-center text-sm text-[color:var(--color-muted-foreground)]">
-            {subtitle}
-          </p>
-        ) : null}
-        {children}
-      </div>
-    </div>
-  );
-}
 
 export function PageContainer({ children }: { children: ReactNode }) {
   return (
