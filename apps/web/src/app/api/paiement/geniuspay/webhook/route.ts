@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { fetchGeniusPayPayment } from "@/lib/geniuspay";
 import {
   decidePaymentConfirmation,
+  resolveGeniusPayEnvironmentPolicy,
   GENIUSPAY_PROVIDER,
   parseWebhookEvent,
   readLimitedText,
@@ -68,13 +69,17 @@ export async function POST(request: NextRequest) {
     log("payment_webhook_ignored", { reason: "missing_metadata" });
     return reply(200, { received: true });
   }
+  const environmentPolicy = resolveGeniusPayEnvironmentPolicy(process.env);
+  if (environmentPolicy.sandboxInProduction) {
+    console.warn(JSON.stringify({ code: "geniuspay_sandbox_accepted_in_production", provider: GENIUSPAY_PROVIDER }));
+  }
   const decision = decidePaymentConfirmation({
     payment,
     reference,
     userId: payment.userId,
     universityId: payment.universityId,
     expectedAmount: PLAN_CONFIG[PLAN].priceXof,
-    requireLive: process.env.NODE_ENV === "production",
+    requireLive: environmentPolicy.requireLive,
   });
   if (!decision.ok) {
     if (decision.reason === "pending") return reply(503, { error: "pending" });

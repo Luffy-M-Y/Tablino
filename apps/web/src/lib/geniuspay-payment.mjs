@@ -125,6 +125,19 @@ export function parsePaymentResponse(body) {
 const PENDING_STATUSES = new Set(["pending", "processing"]);
 
 /**
+ * Environnement GeniusPay exigé (accord du 05/12). Hors production : tout environnement.
+ * En production : « live » exigé, sauf GENIUSPAY_ENVIRONMENT=sandbox exactement (tunnel de test,
+ * à retirer à la mise en ligne). Toute autre valeur garde « live » exigé.
+ * @param {{ NODE_ENV?: string, GENIUSPAY_ENVIRONMENT?: string }} env
+ * @returns {{ requireLive: boolean, sandboxInProduction: boolean }}
+ */
+export function resolveGeniusPayEnvironmentPolicy(env) {
+  if (env.NODE_ENV !== "production") return { requireLive: false, sandboxInProduction: false };
+  const sandbox = typeof env.GENIUSPAY_ENVIRONMENT === "string" && env.GENIUSPAY_ENVIRONMENT.trim() === "sandbox";
+  return { requireLive: !sandbox, sandboxInProduction: sandbox };
+}
+
+/**
  * Décision sur un paiement relu chez GeniusPay (seule source de vérité).
  * Validé seulement si : même référence, « completed », XOF, montant attendu,
  * même étudiant et même université, et environnement « live » si exigé.
