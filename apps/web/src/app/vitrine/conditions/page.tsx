@@ -13,7 +13,7 @@ export default async function ConditionsPage() {
     <LegalPage title="Conditions d’utilisation" intro="Les règles d’usage de MyTablino pour les étudiants et les universités.">
       <LegalSection title="Le service">
         <p>
-          MyTablino est une archive numérique : chaque université partenaire y publie ses cours et devoirs,
+          MyTablino est une archive numérique : chaque établissement inscrit y publie ses cours et devoirs,
           rangés par filière, niveau, année et matière, et ses étudiants les consultent et les téléchargent.
         </p>
       </LegalSection>
@@ -38,7 +38,7 @@ export default async function ConditionsPage() {
 
       <LegalSection title="Universités">
         <p>
-          L’université crée son espace, accepte le contrat de partenariat et désigne ses administrateurs.
+          L’université crée son espace, accepte les conditions de publication et désigne ses administrateurs.
           Elle publie seulement des documents qu’elle a le droit de diffuser et répond de leur contenu.
           Elle choisit si son espace est public ou réservé à ses étudiants munis d’un code.
         </p>

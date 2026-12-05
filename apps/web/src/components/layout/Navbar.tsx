@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { focusRing } from "@/components/ui/kit";
+import { focusRing, universityTagClass } from "@/components/ui/kit";
+import { UniversityTag } from "./UniversityTag";
 import { NavLinks } from "./NavLinks";
 import { SearchMenu } from "./SearchMenu";
 import { UserMenu } from "./UserMenu";
@@ -27,6 +28,9 @@ export function Navbar({ universityId }: { universityId: string }) {
             <span className="hidden text-lg font-bold leading-tight text-[color:var(--color-brand)] sm:block">
               MyTablino
             </span>
+            <Suspense fallback={null}>
+              <UniversityTag className={universityTagClass} />
+            </Suspense>
           </Link>
 
           <div className="flex items-center gap-2">

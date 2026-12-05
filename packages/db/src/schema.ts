@@ -78,6 +78,42 @@ export const universityPayoutDetails = pgTable("university_payout_details", {
   unique("university_payout_details_university_id_uq").on(t.universityId),
 ]).enableRLS();
 
+// Vérification du numéro Mobile Money par WhatsApp (accord du 03/12) : l'université envoie
+// « MYTABLINO <code> » au numéro MyTablino. Numéro et code gardés en empreintes HMAC seulement.
+export const payoutPhoneVerifications = pgTable("payout_phone_verifications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  universityId: uuid("university_id")
+    .references(() => universities.id, { onDelete: "cascade" })
+    .notNull(),
+  phoneHash: text("phone_hash").notNull(),
+  codeHash: text("code_hash").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  verifiedAt: timestamp("verified_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  index("payout_phone_verifications_university_idx").on(t.universityId, t.createdAt),
+  index("payout_phone_verifications_code_idx").on(t.codeHash),
+]).enableRLS();
+
+// Secours sans WhatsApp (accord du 04/12) : le siège vérifie le numéro par un dépôt test.
+export const payoutPhoneManualRequests = pgTable("payout_phone_manual_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  universityId: uuid("university_id")
+    .references(() => universities.id, { onDelete: "cascade" })
+    .notNull(),
+  phoneHash: text("phone_hash").notNull(),
+  phoneEncrypted: text("phone_encrypted").notNull(),
+  status: varchar("status", { length: 20 }).notNull().default("pending"),
+  requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  check("payout_phone_manual_requests_status_check", sql`${t.status} in ('pending', 'approved', 'rejected')`),
+  uniqueIndex("payout_phone_manual_requests_one_pending_uq").on(t.universityId).where(sql`${t.status} = 'pending'`),
+  index("payout_phone_manual_requests_university_idx").on(t.universityId, t.createdAt),
+]).enableRLS();
+
 // ─── Programs (filières) ──────────────────────────────────────────────────────
 
 export const programs = pgTable("programs", {

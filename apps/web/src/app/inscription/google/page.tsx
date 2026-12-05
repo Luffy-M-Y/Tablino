@@ -6,7 +6,8 @@ import { getUniversityPartnershipInfo } from "@tablino/db";
 import { hasStudentSession } from "@/lib/authorization";
 import { getCurrentUniversityId } from "@/lib/university";
 import { BackButton } from "@/components/ui/BackButton";
-import { AuthShell, authCardClass, mutedClass } from "@/components/ui/kit";
+import { AuthShell } from "@/components/ui/auth-shell";
+import { authCardClass, mutedClass } from "@/components/ui/kit";
 import { GoogleRegisterForm } from "./google-register-form";
 
 export default async function GoogleInscriptionPage({

@@ -72,16 +72,11 @@ function Section({
   );
 }
 
-// Titre de l'accueil : chaque mot monte de derrière un masque (CSS, au chargement).
-function RisingWords({ text }: { text: string }) {
-  return text.split(" ").map((word, index) => (
-    <span key={`${word}-${index}`}>
-      <span className="vt-word">
-        <span style={{ ["--vt-i" as string]: index }}>{word}</span>
-      </span>{" "}
-    </span>
-  ));
-}
+// Démarrage de la vitrine, avant React (accord du 03/12, skill motion-design-web) :
+// « vt-js » masque l'accueil jusqu'à son entrée animée (GSAP) ; intro à la première visite
+// de la session (écran d'ouverture du layout, html.app-launch). Animations réduites : rien.
+const VITRINE_BOOT =
+  'try{var d=document.documentElement;if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("vt-js");if(!sessionStorage.getItem("tablino-vitrine-intro")){sessionStorage.setItem("tablino-vitrine-intro","1");window.__vtIntroAt=performance.now();d.classList.add("app-launch")}}}catch(e){}';
 
 function Feature({
   icon: Icon,
@@ -110,7 +105,7 @@ function Feature({
 const STEPS = [
   {
     title: "L’université crée son espace",
-    text: "Elle s’inscrit, choisit son acronyme et valide le contrat de partenariat. Son adresse MyTablino est alors créée.",
+    text: "Elle s’inscrit, choisit son acronyme et accepte les conditions de publication. Son adresse MyTablino est alors créée.",
   },
   {
     title: "Elle publie ses cours et devoirs",
@@ -140,7 +135,7 @@ const OFFERS = [
 const FAQ = [
   {
     question: "Mon université n’apparaît pas dans la recherche. Que faire ?",
-    answer: "Seules les universités dont le partenariat est validé apparaissent. Parlez-en à l’administration de votre université : elle peut créer son compte MyTablino.",
+    answer: "Seules les universités qui ont accepté les conditions de publication apparaissent. Parlez-en à l’administration de votre université : elle peut créer son compte MyTablino.",
   },
   {
     question: "Qu’est-ce qu’un code d’accès ?",
@@ -200,6 +195,7 @@ export default async function VitrinePage() {
 
   return (
     <>
+      <script dangerouslySetInnerHTML={{ __html: VITRINE_BOOT }} />
       <SiteHeader />
       <main id="main-content" className="flex-1">
         <section id="haut" aria-labelledby="hero-titre" className="overflow-hidden bg-white">
@@ -207,17 +203,18 @@ export default async function VitrinePage() {
             <div>
               <h1
                 id="hero-titre"
+                data-mo-hero="title"
                 className="text-3xl font-extrabold leading-tight tracking-tight text-[color:var(--color-brand)] sm:text-4xl xl:text-5xl"
               >
-                <RisingWords text="Les cours et devoirs de votre université, rangés et toujours à portée de main." />
+                Les cours et devoirs de votre universit&eacute;, rang&eacute;s et toujours &agrave; port&eacute;e de main.
               </h1>
-              <p className="vt-hero-in mt-5 max-w-xl text-lg text-[color:var(--color-muted-foreground)]" style={{ ["--vt-i" as string]: 0 }}>
+              <p data-mo-hero="text" className="mt-5 max-w-xl text-lg text-[color:var(--color-muted-foreground)]">
                 MyTablino classe les documents par fili&egrave;re, niveau, ann&eacute;e et mati&egrave;re. Les &eacute;tudiants
                 les retrouvent en quelques secondes, sur t&eacute;l&eacute;phone ou sur ordinateur.
               </p>
-              <div className="vt-hero-in mt-8 flex flex-col gap-3 sm:flex-row" style={{ ["--vt-i" as string]: 1 }}>
-                <a href="#commencer" className={accentLinkClass}>Essayer gratuitement</a>
-                <FindUniversityLink className={`gap-2 ${outlineLinkClass}`}>
+              <div data-mo-hero="actions" className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <a href="#commencer" data-mo-magnetic="" className={accentLinkClass}>Essayer gratuitement</a>
+                <FindUniversityLink magnetic className={`gap-2 ${outlineLinkClass}`}>
                   <Search size={18} aria-hidden="true" />
                   Trouver mon universit&eacute;
                 </FindUniversityLink>
@@ -378,7 +375,7 @@ export default async function VitrinePage() {
                   <span aria-hidden="true" className="h-px flex-1 bg-[color:var(--color-border)]" />
                 </div>
                 {signupUrl ? (
-                  <a href={signupUrl} className={`w-full ${accentLinkClass}`}>Cr&eacute;er le compte de mon universit&eacute;</a>
+                  <a href={signupUrl} className={`w-full ${accentLinkClass}`}>Cr&eacute;er un compte &Eacute;tablissement</a>
                 ) : (
                   <p className="text-sm text-[color:var(--color-muted-foreground)]">Inscription des universit&eacute;s bient&ocirc;t disponible.</p>
                 )}

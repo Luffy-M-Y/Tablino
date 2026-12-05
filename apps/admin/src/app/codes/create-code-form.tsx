@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, Copy } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import {
   AdminCard,
@@ -13,6 +14,8 @@ import { PendingLabel } from "@/components/pending-label";
 export function CreateCodeForm() {
   const [result, setResult] = useState<CreateCodeState | null>(null);
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
+  // Nombre de copies réussies : relance l'animation de validation à chaque clic.
+  const [copiedCount, setCopiedCount] = useState(0);
   const [pending, startTransition] = useTransition();
   const isModalOpen = result !== null && result.code !== null && result.expiresAt !== null;
 
@@ -23,6 +26,7 @@ export function CreateCodeForm() {
       if (event.key === "Escape") {
         setResult(null);
         setCopyStatus(null);
+        setCopiedCount(0);
       }
     }
 
@@ -33,6 +37,7 @@ export function CreateCodeForm() {
   function closeModal() {
     setResult(null);
     setCopyStatus(null);
+    setCopiedCount(0);
   }
 
   async function copyCode() {
@@ -40,9 +45,11 @@ export function CreateCodeForm() {
 
     try {
       await navigator.clipboard.writeText(result.code);
-      setCopyStatus("Copié.");
+      setCopyStatus("Code copié.");
+      setCopiedCount((value) => value + 1);
     } catch {
       setCopyStatus("Copie impossible. Sélectionne le code à la main.");
+      setCopiedCount(0);
     }
   }
 
@@ -110,14 +117,35 @@ export function CreateCodeForm() {
             <p className="mt-1 text-sm text-slate-600">
               Expire le {new Date(result.expiresAt).toLocaleString("fr-FR")}
             </p>
-            {copyStatus && <p role="status" className="mt-3 text-sm text-[color:var(--color-text)]">{copyStatus}</p>}
+            {copyStatus && (
+              <p
+                role="status"
+                className={`mt-3 flex items-center gap-2 text-sm ${copiedCount > 0 ? "font-medium text-green-700" : "text-[color:var(--color-text)]"}`}
+              >
+                {copiedCount > 0 ? (
+                  <span
+                    key={copiedCount}
+                    aria-hidden="true"
+                    className="admin-copy-check flex size-6 items-center justify-center rounded-full bg-green-600 text-white"
+                  >
+                    <Check size={15} strokeWidth={3} />
+                  </span>
+                ) : null}
+                {copyStatus}
+              </p>
+            )}
             <div className="mt-6 flex justify-end gap-3">
               <button
                 type="button"
                 onClick={copyCode}
-                className={adminSecondaryButtonClass}
+                className={`${adminSecondaryButtonClass} inline-flex items-center gap-2 ${copiedCount > 0 ? "!border-green-600 !text-green-700" : ""}`}
               >
-                Copier
+                {copiedCount > 0 ? (
+                  <Check key={copiedCount} size={18} strokeWidth={3} aria-hidden="true" className="admin-copy-check" />
+                ) : (
+                  <Copy size={18} aria-hidden="true" />
+                )}
+                {copiedCount > 0 ? "Copié" : "Copier"}
               </button>
               <button
                 type="button"

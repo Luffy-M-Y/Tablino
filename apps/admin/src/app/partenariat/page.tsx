@@ -36,7 +36,7 @@ export default async function PartenariatPage() {
     <main className="min-h-screen bg-[color:var(--color-page-background)] px-4 py-6 sm:px-6 sm:py-10"><div className="mx-auto max-w-2xl">
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold text-[color:var(--color-text)] sm:text-3xl">
-          Contrat de partenariat
+          Espace &Eacute;tablissement
         </h1>
         <SignOutButton className={linkClass}>
           Se déconnecter

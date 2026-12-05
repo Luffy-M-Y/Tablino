@@ -225,6 +225,20 @@
       "when": 1795948506709,
       "tag": "0031_ambiguous_anita_blake",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796321530202,
+      "tag": "0032_lovely_smiling_tiger",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796378371365,
+      "tag": "0033_right_iceman",
+      "breakpoints": true
     }
   ]
 }

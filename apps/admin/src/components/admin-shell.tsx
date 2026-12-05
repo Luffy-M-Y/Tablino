@@ -23,6 +23,7 @@ import {
   Layers,
   LayoutDashboard,
   LogOut,
+  Menu,
   Pin,
   PinOff,
   ScanLine,
@@ -32,6 +33,7 @@ import {
   User,
   UserCheck,
   UserPlus,
+  X,
 } from "lucide-react";
 
 type MenuIconName = keyof typeof MENU_ICONS;
@@ -110,6 +112,8 @@ export function AdminShell({
   const sidebarHoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const accountButtonRef = useRef<HTMLButtonElement | null>(null);
   const accountPanelRef = useRef<HTMLDivElement | null>(null);
+  const sidebarRef = useRef<HTMLElement | null>(null);
+  const sidebarButtonRef = useRef<HTMLButtonElement | null>(null);
   const menuItems = getAdminMenuItems(profile.role);
   const showHeaderNavigation = shouldShowAdminHeaderNavigation(profile.role);
   const pinPolicy = getAdminSidebarPinPolicy(profile.role);
@@ -174,6 +178,32 @@ export function AdminShell({
     };
   }, [isAccountMenuOpen]);
 
+  // Mobile : le menu ouvert se ferme par un clic ou un toucher hors du menu, ou par Échap.
+  useEffect(function () {
+    if (!isSidebarOpen) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as Node | null;
+      if (target === null) return;
+      if (sidebarRef.current?.contains(target) || sidebarButtonRef.current?.contains(target)) return;
+      setIsSidebarOpen(false);
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsSidebarOpen(false);
+        sidebarButtonRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return function () {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isSidebarOpen]);
+
   function handleSidebarPointerEnter(event: React.PointerEvent<HTMLElement>) {
     if (
       event.pointerType === "touch"
@@ -213,23 +243,28 @@ export function AdminShell({
       <header className={`sticky top-0 z-40 justify-between bg-[color:var(--color-admin-header)] text-white shadow-[var(--shadow-subtle)] ${showHeaderNavigation
         ? "flex min-h-16 flex-wrap items-center gap-y-2 px-4 py-2 sm:px-6"
         : "flex h-16 items-center px-4 sm:px-6"}`}>
-        <div className="flex items-center gap-4">
-          <Link
-            href="/"
-            className={`flex items-center gap-2 rounded-[var(--radius-rounded)] text-lg font-bold text-white ${headerFocusStyle}`}
-          >
-            <Image src="/icons/icon-192.png" alt="" width={32} height={32} priority unoptimized className="rounded-lg ring-1 ring-white/20" />
-            MyTablino
-          </Link>
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+          {/* Mobile : bouton icône (menu ou croix), placé avant le logo comme dans les applis. */}
           <button
+            ref={sidebarButtonRef}
             type="button"
             aria-controls="admin-sidebar"
             aria-expanded={isSidebarOpen}
+            aria-label={isSidebarOpen ? "Fermer le menu" : "Ouvrir le menu"}
+            title={isSidebarOpen ? "Fermer le menu" : "Ouvrir le menu"}
             onClick={() => setIsSidebarOpen((open) => !open)}
-            className={`rounded-[var(--radius-rounded)] border border-white/40 px-3 py-2 md:hidden ${headerFocusStyle}`}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-rounded)] text-white transition-colors hover:bg-white/10 motion-reduce:transition-none md:hidden ${headerFocusStyle}`}
           >
-            {isSidebarOpen ? "Fermer le menu" : "Ouvrir le menu"}
+            {isSidebarOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
           </button>
+          <Link
+            href="/"
+            aria-label="MyTablino, accueil"
+            className={`flex items-center gap-2 rounded-[var(--radius-rounded)] text-lg font-bold text-white ${headerFocusStyle}`}
+          >
+            <Image src="/icons/icon-192.png" alt="" width={32} height={32} priority unoptimized className="rounded-lg ring-1 ring-white/20" />
+            <span className="hidden min-[400px]:inline">MyTablino</span>
+          </Link>
         </div>
 
         <div className="flex items-center gap-2">
@@ -396,6 +431,7 @@ export function AdminShell({
           aria-hidden="true"
         />
         <aside
+          ref={sidebarRef}
           id="admin-sidebar"
           onPointerEnter={handleSidebarPointerEnter}
           onPointerLeave={handleSidebarPointerLeave}

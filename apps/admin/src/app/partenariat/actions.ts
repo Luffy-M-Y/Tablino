@@ -7,8 +7,23 @@ import { requireApprovedUniversityAdmin } from "@/lib/authorization";
 import { CONTRACT_VERSION } from "@/lib/partnership-contract.mjs";
 import { validatePartnershipInput } from "@/lib/partnership-validation.mjs";
 import { encryptPayoutNumberWithEnv } from "@/lib/payout-encryption.mjs";
+import {
+  buildWhatsappVerificationLink,
+  generatePayoutPhoneCode,
+  hashPayoutPhone,
+  hashPayoutPhoneCode,
+} from "@/lib/payout-phone-verification.mjs";
+import { notifySuperAdminOfPayoutPhoneRequest } from "@/lib/payout-phone-manual-alert";
 import { parseAndValidateBurkinaPhone } from "@/lib/phone-countries";
-import { completeUniversityPartnership, updateUniversityRegistration } from "@tablino/db";
+import {
+  completeUniversityPartnership,
+  createPayoutPhoneChallenge,
+  createPayoutPhoneManualRequest,
+  getPayoutPhoneManualStatus,
+  isPayoutPhoneVerified,
+  type PayoutPhoneManualStatus,
+  updateUniversityRegistration,
+} from "@tablino/db";
 
 export type PartnershipActionState = {
   status: "idle" | "error" | "success";
@@ -32,6 +47,8 @@ export async function completePartnershipAction(
   const holderName = readStringField(formData, "holderName");
   const phone = readStringField(formData, "phone");
   const acceptContract = formData.get("acceptContract");
+  const certifyAuthorsConsent = formData.get("certifyAuthorsConsent");
+  const acceptContentResponsibility = formData.get("acceptContentResponsibility");
   const confirmAddresses = formData.get("confirmAddresses");
 
   if (confirmAddresses !== "on") {
@@ -43,6 +60,8 @@ export async function completePartnershipAction(
     operator,
     holderName,
     acceptContract,
+    certifyAuthorsConsent,
+    acceptContentResponsibility,
   });
 
   if (!validation.ok) {
@@ -62,6 +81,19 @@ export async function completePartnershipAction(
       message: phoneError,
       errors: { phone: phoneError },
     };
+  }
+
+  // Numéro vérifié par WhatsApp obligatoire, même si la page est contournée (accord du 03/12).
+  const phoneHash = hashPayoutPhone(phoneResult.phone, process.env.PAYOUT_ENCRYPTION_KEY);
+  let phoneVerified = false;
+  try {
+    phoneVerified = phoneHash !== null && await isPayoutPhoneVerified({ universityId, phoneHash });
+  } catch {
+    phoneVerified = false;
+  }
+  if (!phoneVerified) {
+    const message = "Vérifiez d’abord ce numéro (WhatsApp ou siège).";
+    return { status: "error", message, errors: { phone: message } };
   }
 
   let numberEncrypted: string;
@@ -132,7 +164,7 @@ export async function completePartnershipAction(
       status: "error",
       message: result.reason === "invalid_input"
         ? "Vérifiez les informations du contrat."
-        : "Impossible de valider le partenariat.",
+        : "Impossible de valider les conditions de publication.",
     };
   }
 
@@ -206,4 +238,109 @@ export async function updateRegistrationAction(
 
   revalidatePath("/partenariat");
   return { ...values, status: "success", message: "Modifications enregistrées." };
+}
+
+export type PayoutPhoneVerificationStart =
+  | { ok: true; link: string; code: string; expiresAt: string }
+  | { ok: false; message: string };
+
+/**
+ * Demande de vérification du numéro Mobile Money (accord du 03/12) : code de 6 chiffres
+ * valable 10 min et lien WhatsApp vers le numéro MyTablino, message déjà écrit.
+ */
+export async function startPayoutPhoneVerificationAction(rawPhone: string): Promise<PayoutPhoneVerificationStart> {
+  const user = await requireApprovedUniversityAdmin();
+  const phoneResult = parseAndValidateBurkinaPhone(typeof rawPhone === "string" ? rawPhone : "");
+  if (!phoneResult.ok || phoneResult.phone === null) {
+    return { ok: false, message: !phoneResult.ok ? phoneResult.error : "Le numéro de téléphone est obligatoire." };
+  }
+  const code = generatePayoutPhoneCode();
+  const keyHex = process.env.PAYOUT_ENCRYPTION_KEY;
+  const phoneHash = hashPayoutPhone(phoneResult.phone, keyHex);
+  const codeHash = hashPayoutPhoneCode(code, keyHex);
+  const link = buildWhatsappVerificationLink(process.env.WHATSAPP_BUSINESS_NUMBER, code);
+  if (phoneHash === null || codeHash === null || link === null) {
+    return { ok: false, message: "Vérification indisponible pour le moment. Réessayez plus tard." };
+  }
+  let result;
+  try {
+    result = await createPayoutPhoneChallenge({ userId: user.id, universityId: user.universityId, phoneHash, codeHash });
+  } catch {
+    return { ok: false, message: "Vérification indisponible pour le moment. Réessayez plus tard." };
+  }
+  if (!result.ok) {
+    if (result.reason === "not_authorized" || result.reason === "not_approved") redirect("/");
+    return {
+      ok: false,
+      message: result.reason === "rate_limited"
+        ? "Trop de demandes. Réessayez dans une heure."
+        : "Vérification impossible. Réessayez.",
+    };
+  }
+  return { ok: true, link, code, expiresAt: result.expiresAt.toISOString() };
+}
+
+export type PayoutPhoneVerificationStatus = { verified: boolean; manual: PayoutPhoneManualStatus | null };
+
+/**
+ * État de la vérification du numéro saisi (WhatsApp ou siège), lu par la page pendant l'attente.
+ */
+export async function getPayoutPhoneVerificationStatusAction(rawPhone: string): Promise<PayoutPhoneVerificationStatus> {
+  const user = await requireApprovedUniversityAdmin();
+  const unknown: PayoutPhoneVerificationStatus = { verified: false, manual: null };
+  const phoneResult = parseAndValidateBurkinaPhone(typeof rawPhone === "string" ? rawPhone : "");
+  if (!phoneResult.ok || phoneResult.phone === null) return unknown;
+  const phoneHash = hashPayoutPhone(phoneResult.phone, process.env.PAYOUT_ENCRYPTION_KEY);
+  if (phoneHash === null) return unknown;
+  try {
+    const [verified, manual] = await Promise.all([
+      isPayoutPhoneVerified({ universityId: user.universityId, phoneHash }),
+      getPayoutPhoneManualStatus({ universityId: user.universityId, phoneHash }),
+    ]);
+    return { verified, manual };
+  } catch {
+    return unknown;
+  }
+}
+
+export type PayoutPhoneManualRequestResult = { ok: true } | { ok: false; message: string };
+
+/**
+ * Secours sans WhatsApp (accord du 04/12) : demande de vérification par le siège, numéro chiffré.
+ * Le siège est alerté par e-mail ; un échec d'envoi ne bloque pas la demande.
+ */
+export async function requestPayoutPhoneManualVerificationAction(rawPhone: string): Promise<PayoutPhoneManualRequestResult> {
+  const user = await requireApprovedUniversityAdmin();
+  const phoneResult = parseAndValidateBurkinaPhone(typeof rawPhone === "string" ? rawPhone : "");
+  if (!phoneResult.ok || phoneResult.phone === null) {
+    return { ok: false, message: !phoneResult.ok ? phoneResult.error : "Le numéro de téléphone est obligatoire." };
+  }
+  const unavailable = { ok: false, message: "Demande impossible pour le moment. Réessayez plus tard." } as const;
+  const phoneHash = hashPayoutPhone(phoneResult.phone, process.env.PAYOUT_ENCRYPTION_KEY);
+  if (phoneHash === null) return unavailable;
+  let phoneEncrypted: string;
+  try {
+    phoneEncrypted = encryptPayoutNumberWithEnv(phoneResult.phone);
+  } catch {
+    return unavailable;
+  }
+  let result;
+  try {
+    result = await createPayoutPhoneManualRequest({ userId: user.id, universityId: user.universityId, phoneHash, phoneEncrypted });
+  } catch {
+    return unavailable;
+  }
+  if (!result.ok) {
+    if (result.reason === "not_authorized" || result.reason === "not_approved") redirect("/");
+    return {
+      ok: false,
+      message: result.reason === "already_pending"
+        ? "Une demande pour un autre numéro attend déjà la réponse du siège."
+        : "Demande impossible. Réessayez.",
+    };
+  }
+  if (result.created) {
+    await notifySuperAdminOfPayoutPhoneRequest(result.university);
+  }
+  return { ok: true };
 }

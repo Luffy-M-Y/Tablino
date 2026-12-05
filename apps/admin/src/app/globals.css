@@ -94,3 +94,29 @@ form:has(#upload-file) > button[type="submit"] {
     align-self: flex-end;
   }
 }
+
+/* Code d'accès copié : la coche apparaît avec un léger rebond (0,45 s), rejouée à chaque copie. */
+@keyframes admin-copy-check {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-20deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.18) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.admin-copy-check {
+  animation: admin-copy-check 450ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-copy-check {
+    animation: none;
+  }
+}

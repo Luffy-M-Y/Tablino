@@ -12,6 +12,10 @@ import { TurnstileField } from "@/components/auth/TurnstileField";
 import { PendingLabel } from "@/components/pending-label";
 import { resendCodeAction, verifyCodeAction } from "./actions";
 
+// Décompte de renvoi dès l'arrivée ; le défi anti-robot du renvoi n'est monté qu'à 0 (comme le web, règle 32).
+const RESEND_COOLDOWN_SECONDS = 60;
+const RESEND_SUCCESS_MESSAGE = "Un nouveau code a été envoyé.";
+
 export function VerificationForm() {
   const [verifyState, verifyAction, verifyPending] = useActionState(
     verifyCodeAction,
@@ -21,7 +25,7 @@ export function VerificationForm() {
     resendCodeAction,
     { message: null },
   );
-  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(RESEND_COOLDOWN_SECONDS);
   // Champ contrôlé : React 19 vide un champ libre après chaque envoi, même en erreur.
   const [code, setCode] = useState("");
   const codeInputRef = useRef<HTMLInputElement>(null);
@@ -33,8 +37,11 @@ export function VerificationForm() {
   const [resendTurnstileToken, setResendTurnstileToken] = useState("");
 
   useEffect(function () {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- mise à jour voulue après un résultat d'action ou un événement externe (comportement testé à l'écran)
-    if (resendState.message === "Un nouveau code a \u00e9t\u00e9 envoy\u00e9.") setSecondsLeft(60);
+    if (resendState.message === RESEND_SUCCESS_MESSAGE) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- mise à jour voulue après un résultat d'action ou un événement externe (comportement testé à l'écran)
+      setResendTurnstileToken("");
+      setSecondsLeft(RESEND_COOLDOWN_SECONDS);
+    }
   }, [resendState]);
   useEffect(function () {
     if (secondsLeft <= 0) return;
@@ -88,11 +95,13 @@ export function VerificationForm() {
       </form>
 
       <form action={resendAction} className="space-y-3">
-        <TurnstileField
-          action="email_resend"
-          onTokenChange={setResendTurnstileToken}
-          resetKey={resendState}
-        />
+        {secondsLeft === 0 ? (
+          <TurnstileField
+            action="email_resend"
+            onTokenChange={setResendTurnstileToken}
+            resetKey={resendState}
+          />
+        ) : null}
         <button
           type="submit"
           aria-busy={resendPending}

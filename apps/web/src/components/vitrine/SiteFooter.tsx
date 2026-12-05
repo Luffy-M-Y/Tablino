@@ -45,7 +45,7 @@ export function SiteFooter({ signupUrl }: { signupUrl: string | null }) {
           <ul className="mt-3 space-y-2">
             <li><Link href="/#commencer" className={linkClass}>Trouver mon universit&eacute;</Link></li>
             {signupUrl && (
-              <li><a href={signupUrl} className={linkClass}>Cr&eacute;er le compte de mon universit&eacute;</a></li>
+              <li><a href={signupUrl} className={linkClass}>Cr&eacute;er un compte &Eacute;tablissement</a></li>
             )}
           </ul>
         </div>

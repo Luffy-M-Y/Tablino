@@ -111,7 +111,7 @@ export async function setVisibilityAction(
     return {
       status: "error",
       message: result.reason === "not_active"
-        ? "La visibilité ne se modifie qu’après la validation du contrat de partenariat."
+        ? "La visibilité ne se modifie qu’après la acceptation des conditions de publication."
         : "Modification impossible.",
     };
   }

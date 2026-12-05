@@ -5,6 +5,7 @@ import { ADMIN_UNKNOWN_GOOGLE_ACCOUNT_PARAM } from "@/lib/admin-return-url.mjs";
 import { LEGAL_LINK_PATHS, buildLegalLinkUrl } from "@/lib/legal-links.mjs";
 import { GoogleSignupButton } from "./google-signup-button";
 import { SignupForm } from "./signup-form";
+import { ClearNoticeParams } from "@/components/clear-notice-params";
 
 export default async function SignupPage({
   searchParams,
@@ -25,8 +26,9 @@ export default async function SignupPage({
   const privacyUrl = buildLegalLinkUrl({ studentRootDomain, secure, path: LEGAL_LINK_PATHS.privacy });
 
   return (
-    <AuthShell title="Inscription de votre universit&eacute;" wide>
+    <AuthShell title="Inscription de votre universit&eacute;" subtitle="Inscrivez votre établissement et publiez vos archives sur MyTablino." wide>
       <section className={authCardClass}>
+        <ClearNoticeParams names={["google"]} />
         {unknownGoogleAccount ? (
           <p
             role="status"

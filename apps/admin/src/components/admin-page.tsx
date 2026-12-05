@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { listPendingUniversitiesForApproval } from "@tablino/db";
+import { listPendingPayoutPhoneManualRequests, listPendingUniversitiesForApproval } from "@tablino/db";
 import { AdminShell, type AdminMenuBadges } from "@/components/admin-shell";
 import { canRoleUseAdminPermission } from "@/lib/admin-permissions.mjs";
 import { getAdminProfile, type AdminProfile } from "@/lib/get-admin-profile";
@@ -11,11 +11,18 @@ type Breadcrumb = {
   href?: string;
 };
 
-/** Compteur de « Validations » : mêmes universités que la page /approvals. Une erreur n'empêche jamais l'affichage. */
+/**
+ * Compteur de « Validations » : mêmes éléments que la page /approvals (universités, et numéros à
+ * vérifier pour le super admin seul). Une erreur n'empêche jamais l'affichage.
+ */
 async function getMenuBadges(role: string): Promise<AdminMenuBadges> {
   if (!canRoleUseAdminPermission(role, "approvals")) return {};
   try {
-    return { approvals: (await listPendingUniversitiesForApproval()).length };
+    const [universities, phoneRequests] = await Promise.all([
+      listPendingUniversitiesForApproval(),
+      role === "super_admin" ? listPendingPayoutPhoneManualRequests() : Promise.resolve([]),
+    ]);
+    return { approvals: universities.length + phoneRequests.length };
   } catch {
     console.warn(JSON.stringify({ code: "admin_menu_badge_unavailable" }));
     return {};

@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { hasStudentSession } from "@/lib/authorization";
 import { getCurrentUniversityIdOrNull } from "@/lib/university";
 import { verifyGoogleExistingAccountToken } from "@tablino/auth";
-import { AuthShell, authCardClass, linkClass, mutedClass } from "@/components/ui/kit";
+import { AuthShell } from "@/components/ui/auth-shell";
+import { authCardClass, errorClass, linkClass, mutedClass } from "@/components/ui/kit";
+import { ClearNoticeParams } from "@/components/clear-notice-params";
 import { GoogleSignInButton } from "./google-sign-in-button";
 import { LoginForm } from "./login-form";
 
@@ -32,10 +34,16 @@ export default async function ConnexionPage({
 
   return (
     <AuthShell title="Connexion">
+      <ClearNoticeParams names={["reset", "authError", "googleExisting"]} />
       <div className={authCardClass}>
         {params.reset === "ok" ? (
           <p className={`mb-4 text-sm ${mutedClass}`} role="status">
             Ton mot de passe a été modifié. Connecte-toi.
+          </p>
+        ) : null}
+        {params.authError === "compte" ? (
+          <p className={`mb-4 ${errorClass}`} role="alert">
+            Ce compte Google ne peut pas se connecter ici. Choisis un autre compte.
           </p>
         ) : null}
         {params.authError === "1" ? (

@@ -7,4 +7,5 @@ export function resolveErrorRedirect(input: {
   slug: string | null;
   rootDomain: string | undefined;
   secure: boolean;
+  errorCode?: string | null;
 }): ErrorRedirectDecision;

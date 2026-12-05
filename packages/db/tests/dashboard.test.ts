@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getDashboardCounts, getSuperAdminDashboardData } from "../src/dashboard";
+import * as schema from "../src/schema";
 
 type SelectQuery = {
   from: (table: unknown) => SelectQuery;
@@ -57,6 +58,7 @@ test("getDashboardCounts returns aggregated totals for university admin", async 
     [{ total: 10 }], // subjects
     [{ total: 25 }], // resources
     [{ total: 8 }], // assignments
+    [{ total: 37 }], // students
   ]);
 
   const counts = await getDashboardCounts("univ-1", fakeDb.database);
@@ -66,7 +68,11 @@ test("getDashboardCounts returns aggregated totals for university admin", async 
     subjects: 10,
     resources: 25,
     assignments: 8,
+    students: 37,
   });
+  // Sixième requête : les étudiants, sur la table users.
+  assert.equal(fakeDb.selects.length, 6);
+  assert.equal(fakeDb.selects[5]?.table, schema.users);
 });
 
 test("getSuperAdminDashboardData aggregates status totals, metrics, sessions, and activity per university", async () => {

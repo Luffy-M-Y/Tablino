@@ -2,6 +2,7 @@
 
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { SplitText } from "gsap/SplitText";
 import { useLayoutEffect, useRef } from "react";
 
 // Mouvement de la vitrine, piloté par le défilement (GSAP + ScrollTrigger).
@@ -10,6 +11,19 @@ import { useLayoutEffect, useRef } from "react";
 // Les éléments se repèrent par des attributs data-mo posés par les composants serveur.
 
 const EASE = "expo.out";
+
+// Jetons de durée du skill motion-design-web (accord du 03/12), en secondes.
+const MOTION = { micro: 0.18, entree: 0.8, hero: 1.1, sortie: 0.45, cascade: 0.08 } as const;
+
+// Durée de l'intro (écran d'ouverture du layout) avant que l'accueil n'entre.
+const INTRO_SECONDS = 2.1;
+
+/** Délai de l'accueil : reste de l'intro si elle joue (posée par le script de démarrage). */
+function heroDelay(): number {
+  const startedAt = (window as Window & { __vtIntroAt?: number }).__vtIntroAt;
+  if (typeof startedAt !== "number") return 0.1;
+  return Math.max(0.1, INTRO_SECONDS - (performance.now() - startedAt) / 1000);
+}
 
 // Geste propre à chaque icône, joué à l'arrivée de sa carte.
 const ICON_GESTURES: Record<string, gsap.TweenVars> = {
@@ -39,8 +53,8 @@ function fromX(_index: number, element: HTMLElement): number {
 
 /**
  * Entrée élément par élément : chaque élément joue quand SON haut atteint 88 % de
- * l'écran (une deuxième rangée de cartes joue donc à son arrivée, pas avant), se
- * défait quand on remonte au-dessus, et rejoue au passage suivant.
+ * l'écran (une deuxième rangée de cartes joue donc à son arrivée, pas avant), une seule
+ * fois (skill motion-design-web, règle 6).
  */
 function reveal(targets: HTMLElement[], from: gsap.TweenVars, onShown?: (batch: HTMLElement[]) => void) {
   if (targets.length === 0) return;
@@ -48,6 +62,7 @@ function reveal(targets: HTMLElement[], from: gsap.TweenVars, onShown?: (batch: 
   gsap.set(targets, hidden);
   ScrollTrigger.batch(targets, {
     start: "top 88%",
+    once: true,
     onEnter: (batch) => {
       const elements = batch as HTMLElement[];
       gsap.to(elements, {
@@ -55,16 +70,13 @@ function reveal(targets: HTMLElement[], from: gsap.TweenVars, onShown?: (batch: 
         x: 0,
         y: 0,
         scale: 1,
-        duration: 0.85,
-        stagger: 0.1,
+        duration: MOTION.entree,
+        stagger: MOTION.cascade,
         ease: EASE,
         overwrite: true,
         clearProps: CLEAR,
       });
       onShown?.(elements);
-    },
-    onLeaveBack: (batch) => {
-      gsap.to(batch, { ...hidden, duration: 0.3, ease: "power1.out", overwrite: true });
     },
   });
 }
@@ -73,7 +85,7 @@ export function VitrineMotion() {
   const progressRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
+    gsap.registerPlugin(ScrollTrigger, SplitText);
     const root = document.getElementById("main-content");
     if (!root) return;
 
@@ -185,9 +197,83 @@ export function VitrineMotion() {
         }
       }
 
-      // Titres de section : montée courte à l'entrée.
+      const splits: SplitText[] = [];
+
+      // Accueil (une seule vedette) : titre en lignes masquées qui montent, puis phrase,
+      // puis boutons. Après l'intro à la première visite. Masqués avant par html.vt-js.
+      const delay = heroDelay();
+      const heroTitle = root.querySelector<HTMLElement>("[data-mo-hero='title']");
+      const heroText = root.querySelector<HTMLElement>("[data-mo-hero='text']");
+      const heroActions = root.querySelector<HTMLElement>("[data-mo-hero='actions']");
+      if (heroTitle) {
+        gsap.set(heroTitle, { autoAlpha: 1 });
+        splits.push(
+          SplitText.create(heroTitle, {
+            type: "lines",
+            mask: "lines",
+            autoSplit: true,
+            // Animation isolée renvoyée par onSplit (piège n° 2 de la méthode 07).
+            onSplit: (self) =>
+              gsap.from(self.lines, { yPercent: 100, duration: MOTION.hero, stagger: MOTION.cascade, ease: EASE, delay }),
+          }),
+        );
+      }
+      if (heroText) {
+        gsap.fromTo(heroText, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: MOTION.entree, ease: EASE, delay: delay + 0.35, clearProps: CLEAR });
+      }
+      if (heroActions) {
+        gsap.set(heroActions, { autoAlpha: 1 });
+        gsap.fromTo(
+          Array.from(heroActions.children),
+          { autoAlpha: 0, y: 30 },
+          { autoAlpha: 1, y: 0, duration: MOTION.entree, stagger: MOTION.cascade, ease: EASE, delay: delay + 0.5, clearProps: CLEAR },
+        );
+      }
+
+      // Titres de section : lignes masquées qui montent, une fois. La phrase des étudiants
+      // s'allume mot par mot au fil du défilement ; les autres phrases montent.
       for (const head of all(root, "[data-mo='section-head']")) {
-        reveal(Array.from(head.children) as HTMLElement[], { y: 28 });
+        const title = head.querySelector<HTMLElement>("h2");
+        if (title) {
+          splits.push(
+            SplitText.create(title, {
+              type: "lines",
+              mask: "lines",
+              autoSplit: true,
+              onSplit: (self) =>
+                gsap.from(self.lines, {
+                  yPercent: 100,
+                  duration: MOTION.entree,
+                  stagger: MOTION.cascade,
+                  ease: EASE,
+                  scrollTrigger: { trigger: title, start: "top 88%", once: true },
+                }),
+            }),
+          );
+        }
+        const intro = head.querySelector<HTMLElement>("p");
+        if (!intro) continue;
+        if (head.closest("#etudiants")) {
+          splits.push(
+            SplitText.create(intro, {
+              type: "words",
+              autoSplit: true,
+              onSplit: (self) =>
+                gsap.fromTo(
+                  self.words,
+                  { opacity: 0.18 },
+                  {
+                    opacity: 1,
+                    stagger: MOTION.cascade,
+                    ease: "none",
+                    scrollTrigger: { trigger: intro, start: "top 85%", end: "top 45%", scrub: true },
+                  },
+                ),
+            }),
+          );
+        } else {
+          reveal([intro], { y: 28 });
+        }
       }
 
       // Cartes de fonctionnalités : chaque carte à son arrivée, puis geste de son icône.
@@ -244,7 +330,34 @@ export function VitrineMotion() {
       };
       const faqItems = all(root, "[data-mo='faq'] details");
       faqItems.forEach((item) => item.addEventListener("toggle", onToggle));
-      return () => faqItems.forEach((item) => item.removeEventListener("toggle", onToggle));
+      return () => {
+        faqItems.forEach((item) => item.removeEventListener("toggle", onToggle));
+        splits.forEach((split) => split.revert());
+      };
+    });
+
+    // Boutons « magnétiques » : ils suivent un peu la souris, sur ordinateur seulement.
+    mm.add("(pointer: fine) and (prefers-reduced-motion: no-preference)", () => {
+      const cleanups = all(document, "[data-mo-magnetic]").map((button) => {
+        const moveX = gsap.quickTo(button, "x", { duration: MOTION.sortie, ease: "power3.out" });
+        const moveY = gsap.quickTo(button, "y", { duration: MOTION.sortie, ease: "power3.out" });
+        const onMove = (event: PointerEvent) => {
+          const box = button.getBoundingClientRect();
+          moveX(gsap.utils.clamp(-10, 10, (event.clientX - (box.left + box.width / 2)) * 0.3));
+          moveY(gsap.utils.clamp(-8, 8, (event.clientY - (box.top + box.height / 2)) * 0.3));
+        };
+        const onLeave = () => {
+          moveX(0);
+          moveY(0);
+        };
+        button.addEventListener("pointermove", onMove);
+        button.addEventListener("pointerleave", onLeave);
+        return () => {
+          button.removeEventListener("pointermove", onMove);
+          button.removeEventListener("pointerleave", onLeave);
+        };
+      });
+      return () => cleanups.forEach((cleanup) => cleanup());
     });
 
     // Positions recalculées une fois les polices chargées (hauteurs définitives).

@@ -17,6 +17,26 @@ export function isServableFileKey(fileKey, universityId) {
   return /^[0-9a-f-]{36}\.(pdf|docx|pptx|xlsx|odt|ods|odp|txt|csv|jpg|png|mp4|mp3)$/i.test(rest);
 }
 
+const VIEWABLE_CONTENT_TYPES = Object.freeze({ pdf: "application/pdf", jpg: "image/jpeg", png: "image/png" });
+
+/**
+ * Type affiché par le bouton « Voir » pour une clé servable : PDF, JPG ou PNG ; null sinon
+ * (Word, tableurs, vidéos… : téléchargement seul).
+ */
+export function viewableContentType(fileKey, universityId) {
+  if (!isServableFileKey(fileKey, universityId)) return null;
+  const extension = fileKeyExtension(fileKey);
+  return Object.hasOwn(VIEWABLE_CONTENT_TYPES, extension) ? VIEWABLE_CONTENT_TYPES[extension] : null;
+}
+
+/** Taille maximale d'un fichier ouvert par « Voir » (accord du 03/12) : 50 Mo. */
+export const VIEW_MAX_BYTES = 50 * 1024 * 1024;
+
+/** Vrai si R2 annonce une taille connue, positive et dans la limite de « Voir ». */
+export function isViewableSize(contentLength) {
+  return Number.isSafeInteger(contentLength) && contentLength >= 0 && contentLength <= VIEW_MAX_BYTES;
+}
+
 /** Extension d'une clé servable (« pdf », « docx »…), en minuscules ; null sinon. */
 export function fileKeyExtension(fileKey) {
   if (typeof fileKey !== "string") return null;
