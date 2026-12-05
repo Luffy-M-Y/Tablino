@@ -5,6 +5,9 @@ import {
   medianOf,
   normalizeBulletWords,
   normalizeHeadingWords,
+  rotatedSize,
+  scanProgressPercent,
+  type ScanRotation,
 } from "@/lib/scan-pages.mjs";
 
 export type ScanPdfMode = "text" | "photo";
@@ -143,9 +146,13 @@ export async function buildPdfFromImages(
   files: File[],
   onProgress: ((current: number, total: number) => void) | undefined,
   modes: ScanPdfMode[],
+  rotations: ScanRotation[] = [],
+  onPercent?: (percent: number) => void,
 ): Promise<Uint8Array> {
   if (files.length === 0) throw new Error("Aucune image.");
   onProgress?.(0, files.length);
+  // Progression réelle : avancement de la lecture (OCR) de la page en cours, rapporté au document.
+  let currentPageIndex = 0;
 
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica);
@@ -164,12 +171,19 @@ export async function buildPdfFromImages(
       langPath: base + "/lang",
       gzip: false,
       errorHandler: fail,
+      logger: (message) => {
+        if (message.status === "recognizing text") {
+          onPercent?.(scanProgressPercent(currentPageIndex, files.length, message.progress));
+        }
+      },
     }).then(resolve, fail);
   });
 
   try {
     for (const [index, file] of files.entries()) {
+      currentPageIndex = index;
       onProgress?.(index + 1, files.length);
+      onPercent?.(scanProgressPercent(index, files.length, 0));
       let bitmap: ImageBitmap;
       try {
         bitmap = await createImageBitmap(file);
@@ -177,11 +191,14 @@ export async function buildPdfFromImages(
         throw new Error("Image illisible : " + file.name);
       }
 
-      const size = computeScaledSize(bitmap.width, bitmap.height);
-      if (!size) {
+      const scaled = computeScaledSize(bitmap.width, bitmap.height);
+      if (!scaled) {
         bitmap.close();
         throw new Error("Dimensions invalides.");
       }
+      // Page tournée d'un quart de tour si besoin (photo prise en paysage) : le canevas prend le format final.
+      const rotation = rotations[index] ?? 0;
+      const size = rotatedSize(scaled.width, scaled.height, rotation);
 
       const canvas = document.createElement("canvas");
       canvas.width = size.width;
@@ -192,7 +209,10 @@ export async function buildPdfFromImages(
         throw new Error("Contexte canvas indisponible.");
       }
 
-      context.drawImage(bitmap, 0, 0, size.width, size.height);
+      context.translate(size.width / 2, size.height / 2);
+      context.rotate((rotation * Math.PI) / 180);
+      context.drawImage(bitmap, -scaled.width / 2, -scaled.height / 2, scaled.width, scaled.height);
+      context.setTransform(1, 0, 0, 1, 0, 0);
       bitmap.close();
 
       const mode = modes[index] ?? "text";

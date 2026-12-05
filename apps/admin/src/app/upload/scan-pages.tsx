@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, FileText } from "lucide-react";
+import { ExternalLink, FileText, LoaderCircle, RotateCw } from "lucide-react";
 import { buildPdfFromImages, type ScanPdfMode } from "./build-pdf-from-images";
-import { buildScanFileName } from "@/lib/scan-pages.mjs";
+import { buildScanFileName, defaultScanRotation, nextScanRotation, type ScanRotation } from "@/lib/scan-pages.mjs";
 import { adminAccentButtonClass, adminSecondaryButtonClass } from "@/components/admin-ui";
 
 type ScanPage = {
@@ -11,7 +11,20 @@ type ScanPage = {
   file: File;
   url: string;
   mode: ScanPdfMode;
+  rotation: ScanRotation;
 };
+
+// Photo en paysage redressée en portrait (demande du 05/12) ; image illisible : laissée telle quelle, le PDF signalera l'erreur.
+async function readDefaultRotation(file: File): Promise<ScanRotation> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const rotation = defaultScanRotation(bitmap.width, bitmap.height);
+    bitmap.close();
+    return rotation;
+  } catch {
+    return 0;
+  }
+}
 
 const MAX_PAGES = 20;
 
@@ -24,6 +37,7 @@ export function ScanPages({ onPdfChange }: { onPdfChange?: (file: File | null) =
   const [isBuilding, setIsBuilding] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [progressLabel, setProgressLabel] = useState<string | null>(null);
+  const [progressPercent, setProgressPercent] = useState<number | null>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const nextId = useRef(0);
@@ -60,7 +74,11 @@ export function ScanPages({ onPdfChange }: { onPdfChange?: (file: File | null) =
     replacePages(pagesRef.current.map((page) => ({ ...page, mode: nextMode })));
   }
 
-  function handleCameraFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+  function rotatePage(id: number) {
+    replacePages(pagesRef.current.map((item) => item.id === id ? { ...item, rotation: nextScanRotation(item.rotation) } : item));
+  }
+
+  async function handleCameraFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const file = input.files?.[0];
     input.value = "";
@@ -68,25 +86,29 @@ export function ScanPages({ onPdfChange }: { onPdfChange?: (file: File | null) =
 
     if (!file || pagesRef.current.length >= MAX_PAGES) return;
 
+    const rotation = await readDefaultRotation(file);
+    if (pagesRef.current.length >= MAX_PAGES) return;
     const page = {
       id: nextId.current,
       file,
       url: URL.createObjectURL(file),
       mode: defaultMode,
+      rotation,
     };
     nextId.current += 1;
     replacePages([...pagesRef.current, page]);
   }
 
-  function handleGalleryFilesChange(event: React.ChangeEvent<HTMLInputElement>) {
+  async function handleGalleryFilesChange(event: React.ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const files = Array.from(input.files ?? []);
     input.value = "";
     setIgnoredFiles(false);
+    const rotations = await Promise.all(files.map(readDefaultRotation));
 
     const nextPages = [...pagesRef.current];
     let skippedFiles = false;
-    for (const file of files) {
+    for (const [fileIndex, file] of files.entries()) {
       if (nextPages.length >= MAX_PAGES) {
         skippedFiles = true;
         continue;
@@ -97,6 +119,7 @@ export function ScanPages({ onPdfChange }: { onPdfChange?: (file: File | null) =
         file,
         url: URL.createObjectURL(file),
         mode: defaultMode,
+        rotation: rotations[fileIndex] ?? 0,
       });
       nextId.current += 1;
     }
@@ -130,6 +153,7 @@ export function ScanPages({ onPdfChange }: { onPdfChange?: (file: File | null) =
     setIsBuilding(true);
     setPdfError(null);
     setProgressLabel("Préparation du moteur...");
+    setProgressPercent(null);
     try {
       const bytes = await buildPdfFromImages(
         pagesRef.current.map((page) => page.file),
@@ -139,6 +163,8 @@ export function ScanPages({ onPdfChange }: { onPdfChange?: (file: File | null) =
             : "Page " + current + " sur " + total + "...");
         },
         pagesRef.current.map((page) => page.mode),
+        pagesRef.current.map((page) => page.rotation),
+        setProgressPercent,
       );
       const file = new File([new Uint8Array(bytes)], buildScanFileName(new Date()), { type: "application/pdf" });
       if (pdfUrlRef.current) URL.revokeObjectURL(pdfUrlRef.current);
@@ -152,6 +178,7 @@ export function ScanPages({ onPdfChange }: { onPdfChange?: (file: File | null) =
     } finally {
       setIsBuilding(false);
       setProgressLabel(null);
+      setProgressPercent(null);
     }
   }
 
@@ -217,11 +244,14 @@ export function ScanPages({ onPdfChange }: { onPdfChange?: (file: File | null) =
               key={page.id}
               className="flex flex-wrap items-center gap-3 rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] p-3"
             >
-              <img
-                src={page.url}
-                alt={"Page " + pageNumber}
-                className="max-h-24 max-w-24 object-cover"
-              />
+              <span className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-rounded)] bg-slate-100">
+                <img
+                  src={page.url}
+                  alt={"Page " + pageNumber}
+                  style={{ transform: "rotate(" + page.rotation + "deg)" }}
+                  className="max-h-24 max-w-24 object-contain transition-transform duration-200 motion-reduce:transition-none"
+                />
+              </span>
               <span>Page {pageNumber}</span>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -241,6 +271,16 @@ export function ScanPages({ onPdfChange }: { onPdfChange?: (file: File | null) =
                   className={`min-h-[44px] ${adminSecondaryButtonClass}`}
                 >
                   Descendre
+                </button>
+                <button
+                  type="button"
+                  aria-label={"Pivoter la page " + pageNumber}
+                  onClick={() => rotatePage(page.id)}
+                  disabled={isBuilding}
+                  className={`min-h-[44px] ${adminSecondaryButtonClass}`}
+                >
+                  <RotateCw size={16} aria-hidden="true" className="mr-1 inline" />
+                  Pivoter
                 </button>
                 <button
                   type="button"
@@ -316,9 +356,38 @@ export function ScanPages({ onPdfChange }: { onPdfChange?: (file: File | null) =
         disabled={pages.length === 0 || isBuilding}
         className={`min-h-[44px] ${adminAccentButtonClass}`}
       >
-        {isBuilding ? "Création..." : "Créer le PDF"}
+        {isBuilding ? (
+          <span className="inline-flex items-center gap-2">
+            <LoaderCircle size={18} aria-hidden="true" className="motion-safe:animate-spin" />
+            Création du PDF…
+          </span>
+        ) : "Créer le PDF"}
       </button>
-      {isBuilding && progressLabel && <p aria-live="polite">{progressLabel}</p>}
+      {isBuilding && progressLabel && (
+        <div className="space-y-1" aria-live="polite">
+          <div className="flex items-center justify-between text-sm text-slate-700">
+            <span>{progressLabel}</span>
+            {progressPercent !== null ? <span className="font-semibold tabular-nums">{progressPercent} %</span> : null}
+          </div>
+          <div
+            role="progressbar"
+            aria-label="Création du PDF"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progressPercent ?? undefined}
+            className="h-2 overflow-hidden rounded-full bg-slate-200"
+          >
+            {progressPercent !== null ? (
+              <div
+                className="h-full origin-left rounded-full bg-[color:var(--color-primary)] transition-transform duration-300 ease-out motion-reduce:transition-none"
+                style={{ transform: "scaleX(" + progressPercent / 100 + ")" }}
+              />
+            ) : (
+              <div className="h-full w-1/3 rounded-full bg-[color:var(--color-primary)] motion-safe:animate-pulse" />
+            )}
+          </div>
+        </div>
+      )}
       {pdfError && <p role="alert">{pdfError}</p>}
       {pdfFile && pdfUrl && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-rounded)] border border-[color:var(--color-border)] bg-white p-3">

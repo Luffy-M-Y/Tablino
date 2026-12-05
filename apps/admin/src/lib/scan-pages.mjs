@@ -19,6 +19,29 @@ export function computeScaledSize(width, height) {
   };
 }
 
+/** Default rotation of a scanned page: a landscape photo is turned upright (pages are portrait). */
+export function defaultScanRotation(width, height) {
+  return Number.isFinite(width) && Number.isFinite(height) && width > height ? 90 : 0;
+}
+
+/** Next quarter turn, clockwise. */
+export function nextScanRotation(rotation) {
+  return rotation === 90 ? 180 : rotation === 180 ? 270 : rotation === 270 ? 0 : 90;
+}
+
+/** Size of an image once turned by a quarter-turn rotation. */
+export function rotatedSize(width, height, rotation) {
+  return rotation === 90 || rotation === 270 ? { width: height, height: width } : { width, height };
+}
+
+/** Overall conversion percentage (0 to 100) from the page index, page count and the page's OCR progress. */
+export function scanProgressPercent(pageIndex, total, pageProgress) {
+  if (!Number.isFinite(total) || total <= 0 || !Number.isFinite(pageIndex)) return 0;
+  const fraction = Number.isFinite(pageProgress) ? Math.min(1, Math.max(0, pageProgress)) : 0;
+  const index = Math.min(total, Math.max(0, pageIndex));
+  return Math.min(100, Math.max(0, Math.round(((index + fraction) / total) * 100)));
+}
+
 /** Builds a UTC-dated PDF filename for a scan. */
 export function buildScanFileName(date) {
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
