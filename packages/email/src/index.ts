@@ -118,6 +118,49 @@ export async function sendUniversityApprovedEmail(
   });
 }
 
+/** Alerte du siège : une université sans WhatsApp demande la vérification de son numéro (accord du 04/12). Le numéro n'est jamais dans l'e-mail. */
+export async function sendPayoutPhoneManualRequestAlertEmail(
+  to: string,
+  university: { name: string; acronym?: string | null },
+  approvalsUrl?: string | null,
+): Promise<void> {
+  const name = university.name.trim();
+  const acronym = university.acronym?.trim() || null;
+  const textDisplayName = acronym ? `${name} (${acronym})` : name;
+  const displayName = escapeHtml(textDisplayName);
+  const trimmedUrl = approvalsUrl?.trim() || null;
+
+  const htmlAction = trimmedUrl
+    ? `<p><a href="${escapeHtml(trimmedUrl)}">Ouvrir les validations</a></p>`
+    : "<p>Connectez-vous à la console du siège, page Validations.</p>";
+  const textAction = trimmedUrl
+    ? `Lien d'accès : ${trimmedUrl}`
+    : "Connectez-vous à la console du siège, page Validations.";
+
+  return sendBrevoEmail({
+    to,
+    subject: "Numéro Mobile Money à vérifier",
+    htmlContent: `<p><strong>${displayName}</strong> n'a pas WhatsApp sur son numéro Mobile Money et demande une vérification par le siège.</p><p>Faites un dépôt test sur le numéro affiché dans Validations, puis validez ou refusez la demande.</p>${htmlAction}`,
+    textContent: `${textDisplayName} n'a pas WhatsApp sur son numéro Mobile Money et demande une vérification par le siège.\nFaites un dépôt test sur le numéro affiché dans Validations, puis validez ou refusez la demande.\n${textAction}`,
+  });
+}
+
+/** L'université apprend que le siège a vérifié son numéro : elle peut valider le contrat. */
+export async function sendPayoutPhoneVerifiedEmail(
+  to: string,
+  universityName: string,
+): Promise<void> {
+  const textName = universityName.trim();
+  const safeName = escapeHtml(textName);
+
+  return sendBrevoEmail({
+    to,
+    subject: "Votre numéro Mobile Money a été vérifié",
+    htmlContent: `<p>Le siège MyTablino a vérifié le numéro Mobile Money de <strong>${safeName}</strong>.</p><p>Vous pouvez maintenant accepter les conditions de publication depuis votre Espace Établissement.</p>`,
+    textContent: `Le siège MyTablino a vérifié le numéro Mobile Money de ${textName}.\nVous pouvez maintenant accepter les conditions de publication depuis votre Espace Établissement.`,
+  });
+}
+
 export async function sendAdminInvitationEmail(
   to: string,
   invitationUrl: string,

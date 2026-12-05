@@ -75,6 +75,23 @@ export async function deleteStoredObject(key: string): Promise<void> {
   await client.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: key }));
 }
 
+export type StoredObjectStream = {
+  /** Contenu de l'objet, lu en flux. */
+  body: ReadableStream<Uint8Array>;
+  /** Taille annoncée par R2, null si absente. */
+  contentLength: number | null;
+};
+
+// Lecture d'un objet par le serveur, pour « Voir » (accord du 03/12) : le fichier est relayé
+// par le web, sans lien R2 donné au navigateur. Le corps est fermé par l'appelant (cancel).
+export async function openStoredObject(key: string): Promise<StoredObjectStream> {
+  const { config, client } = getClient();
+  const response = await client.send(new GetObjectCommand({ Bucket: config.bucket, Key: key }));
+  if (!response.Body) throw new StorageUnavailableError();
+  const contentLength = typeof response.ContentLength === "number" ? response.ContentLength : null;
+  return { body: response.Body.transformToWebStream() as ReadableStream<Uint8Array>, contentLength };
+}
+
 export async function getStoredObjectDownloadUrl(key: string): Promise<string> {
   const { config, client } = getClient();
   return getSignedUrl(client, new GetObjectCommand({ Bucket: config.bucket, Key: key }), {

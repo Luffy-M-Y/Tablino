@@ -366,6 +366,24 @@ export type {
   UpdateUniversityRegistrationInput,
   UpdateUniversityRegistrationResult,
 } from "./university-partnership";
+export {
+  confirmPayoutPhoneFromWhatsapp,
+  createPayoutPhoneChallenge,
+  createPayoutPhoneManualRequest,
+  decidePayoutPhoneManualRequest,
+  getPayoutPhoneManualStatus,
+  isPayoutPhoneVerified,
+  listPendingPayoutPhoneManualRequests,
+  PAYOUT_PHONE_CODE_TTL_MS,
+  PAYOUT_PHONE_MAX_CHALLENGES_PER_HOUR,
+} from "./payout-phone-verification";
+export type {
+  CreatePayoutPhoneChallengeResult,
+  CreatePayoutPhoneManualRequestResult,
+  DecidePayoutPhoneManualRequestResult,
+  PayoutPhoneManualStatus,
+  PendingPayoutPhoneManualRequest,
+} from "./payout-phone-verification";
 export { setUniversityVisibility } from "./university-visibility";
 export { setUniversityDashboardHidden } from "./university-dashboard-visibility";
 export { deletePendingUniversityRequest } from "./university-request-deletion";
