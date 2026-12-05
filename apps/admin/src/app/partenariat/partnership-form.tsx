@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { startTransition, useActionState, useCallback, useState } from "react";
 import { inputClass, labelClass, errorClass, primaryButtonClass } from "@/components/auth-ui";
-import { ALLOWED_OPERATORS } from "@/lib/partnership-validation.mjs";
+import { checkPayoutPhoneForOperator } from "@/lib/partnership-validation.mjs";
 import { DEFAULT_PHONE_COUNTRY, PHONE_COUNTRIES } from "@/lib/phone-countries";
 import { validateBurkinaPhone } from "@/lib/phone-validation.mjs";
 import { PayoutPhoneVerification } from "./payout-phone-verification";
@@ -12,6 +13,13 @@ import {
 } from "./actions";
 import { PendingLabel } from "@/components/pending-label";
 
+// Opérateurs au choix (accord du 05/12), avec leur logo servi depuis public/payout-operators.
+const OPERATOR_CHOICES = [
+  { value: "Orange Money", logo: "/payout-operators/orange-money.svg" },
+  { value: "Moov Money", logo: "/payout-operators/moov-money.png" },
+  { value: "Wave", logo: "/payout-operators/wave.png" },
+] as const;
+
 const initialState: PartnershipActionState = {
   status: "idle",
   message: null,
@@ -19,6 +27,7 @@ const initialState: PartnershipActionState = {
 
 export function PartnershipForm({ addressReady }: { addressReady: boolean }) {
   const [state, formAction, pending] = useActionState(completePartnershipAction, initialState);
+  const [operator, setOperator] = useState("");
   const [holderName, setHolderName] = useState("");
   const [phone, setPhone] = useState("");
   const [accepted, setAccepted] = useState(false);
@@ -30,13 +39,19 @@ export function PartnershipForm({ addressReady }: { addressReady: boolean }) {
   const [verifiedPhone, setVerifiedPhone] = useState<string | null>(null);
   const phoneCheck = validateBurkinaPhone(phone);
   const normalizedPhone = phoneCheck.ok && phoneCheck.phone ? phoneCheck.phone : null;
-  const phoneVerified = normalizedPhone !== null && verifiedPhone === normalizedPhone;
+  // Numéro contrôlé selon l'opérateur choisi (accord du 05/12) : sinon, pas de vérification possible.
+  const operatorPhoneError = operator !== "" && normalizedPhone !== null
+    ? checkPayoutPhoneForOperator(operator, normalizedPhone)
+    : null;
+  const payablePhone = operator !== "" && operatorPhoneError === null ? normalizedPhone : null;
+  const phoneVerified = payablePhone !== null && verifiedPhone === payablePhone;
   const handleVerified = useCallback((value: string) => setVerifiedPhone(value), []);
 
   const isSubmitDisabled =
     pending ||
     !addressReady ||
     !addressesConfirmed ||
+    operator === "" ||
     holderName.trim().length < 2 ||
     !phone.trim() ||
     !phoneVerified ||
@@ -82,27 +97,47 @@ export function PartnershipForm({ addressReady }: { addressReady: boolean }) {
         )}
       </div>
 
-      <div>
-        <label htmlFor="operator" className={labelClass}>
-          Opérateur Mobile Money
-        </label>
-        <select
-          id="operator"
-          name="operator"
-          required
-          defaultValue={ALLOWED_OPERATORS[0]}
-          className={inputClass}
-        >
-          {ALLOWED_OPERATORS.map((op) => (
-            <option key={op} value={op}>
-              {op}
-            </option>
-          ))}
-        </select>
+      <fieldset>
+        <legend className={labelClass}>Opérateur Mobile Money</legend>
+        <div className="grid grid-cols-3 gap-3">
+          {OPERATOR_CHOICES.map((choice) => {
+            const selected = operator === choice.value;
+            return (
+              <label
+                key={choice.value}
+                className={
+                  "flex cursor-pointer flex-col items-center gap-2 rounded-[var(--radius-rounded)] border-2 bg-white px-2 py-3 text-center transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[color:var(--color-ring)] "
+                  + (selected
+                    ? "border-[color:var(--color-primary)] shadow-[var(--shadow-subtle)]"
+                    : "border-[color:var(--color-border)] hover:border-[color:var(--color-input-border)]")
+                }
+              >
+                <input
+                  type="radio"
+                  name="operator"
+                  value={choice.value}
+                  required
+                  checked={selected}
+                  onChange={() => setOperator(choice.value)}
+                  className="sr-only"
+                />
+                <Image
+                  src={choice.logo}
+                  alt=""
+                  width={120}
+                  height={48}
+                  unoptimized
+                  className="h-12 w-auto max-w-full object-contain"
+                />
+                <span className="text-sm font-semibold text-[color:var(--color-foreground)]">{choice.value}</span>
+              </label>
+            );
+          })}
+        </div>
         {state.errors?.operator && (
           <p className="mt-1 text-xs font-medium text-[color:var(--color-destructive-text)]">{state.errors.operator}</p>
         )}
-      </div>
+      </fieldset>
 
       <div>
         <label htmlFor="holderName" className={labelClass}>
@@ -162,13 +197,22 @@ export function PartnershipForm({ addressReady }: { addressReady: boolean }) {
             />
           </div>
         </div>
+        {operator === "" && normalizedPhone !== null ? (
+          <p className="mt-1 text-sm text-[color:var(--color-muted-foreground)]" role="status">
+            Choisissez d’abord l’opérateur Mobile Money.
+          </p>
+        ) : operatorPhoneError !== null ? (
+          <p className="mt-1 text-xs font-medium text-[color:var(--color-destructive-text)]" role="alert">
+            {operatorPhoneError}
+          </p>
+        ) : null}
         {state.errors?.phone && (
           <p className="mt-1 text-xs font-medium text-[color:var(--color-destructive-text)]">{state.errors.phone}</p>
         )}
         <PayoutPhoneVerification
-          key={normalizedPhone ?? "aucun"}
+          key={payablePhone ?? "aucun"}
           phone={phone}
-          normalizedPhone={normalizedPhone}
+          normalizedPhone={payablePhone}
           onVerified={handleVerified}
         />
       </div>

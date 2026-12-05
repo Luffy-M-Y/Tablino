@@ -1,5 +1,9 @@
-export const ALLOWED_OPERATORS: readonly ["Orange Money", "Moov Money"];
+export const ALLOWED_OPERATORS: readonly ["Orange Money", "Moov Money", "Wave"];
 export type AllowedOperator = (typeof ALLOWED_OPERATORS)[number];
+
+export const NOT_MOBILE_PHONE_MESSAGE: string;
+export function detectBurkinaMobileNetwork(phone: unknown): "orange" | "moov" | "telecel" | null;
+export function checkPayoutPhoneForOperator(operator: unknown, phone: unknown): string | null;
 
 export type PartnershipValidationInput = {
   operator?: unknown;

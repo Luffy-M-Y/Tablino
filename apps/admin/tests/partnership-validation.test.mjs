@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   ALLOWED_OPERATORS,
+  NOT_MOBILE_PHONE_MESSAGE,
+  checkPayoutPhoneForOperator,
+  detectBurkinaMobileNetwork,
   validatePartnershipInput,
 } from "../src/lib/partnership-validation.mjs";
 
 test("ALLOWED_OPERATORS contains only whitelisted operators", () => {
-  assert.deepEqual(ALLOWED_OPERATORS, ["Orange Money", "Moov Money"]);
+  assert.deepEqual(ALLOWED_OPERATORS, ["Orange Money", "Moov Money", "Wave"]);
 });
 
 test("validatePartnershipInput accepts valid inputs with whitelisted operators", () => {
@@ -48,7 +51,7 @@ test("validatePartnershipInput accepts valid inputs with whitelisted operators",
 });
 
 test("validatePartnershipInput rejects non-whitelisted operator", () => {
-  const invalidOps = ["Wave", "MTN", "Coris Money", "", null, undefined];
+  const invalidOps = ["Telecel", "wave", "MTN", "Coris Money", "", null, undefined];
   for (const op of invalidOps) {
     const res = validatePartnershipInput({
       operator: op,
@@ -159,4 +162,68 @@ test("validatePartnershipInput requires both establishment attestations", () => 
       assert.equal(withoutResponsibility.errors.certifyAuthorsConsent, undefined);
     }
   }
+});
+
+const ORANGE = ["05", "06", "07", "54", "55", "56", "57", "64", "65", "66", "67", "74", "75", "76", "77"];
+const MOOV = ["01", "02", "03", "50", "51", "52", "60", "61", "62", "63", "70", "71", "72", "73"];
+const TELECEL = ["58", "68", "69", "78", "79"];
+const NOT_MOBILE = ["20", "24", "25", "00", "04", "08", "09", "53", "59", "80", "99"];
+const phoneWith = (prefix) => `+226${prefix}154862`;
+
+test("detectBurkinaMobileNetwork suit les préfixes ARCEP", () => {
+  for (const prefix of ORANGE) assert.equal(detectBurkinaMobileNetwork(phoneWith(prefix)), "orange", prefix);
+  for (const prefix of MOOV) assert.equal(detectBurkinaMobileNetwork(phoneWith(prefix)), "moov", prefix);
+  for (const prefix of TELECEL) assert.equal(detectBurkinaMobileNetwork(phoneWith(prefix)), "telecel", prefix);
+  for (const prefix of NOT_MOBILE) assert.equal(detectBurkinaMobileNetwork(phoneWith(prefix)), null, prefix);
+});
+
+test("detectBurkinaMobileNetwork refuse un numéro non normalisé", () => {
+  for (const value of ["54154862", "+22654154", "+2265415486", "+226541548620", "+225 54154862", "", null, undefined, 54154862]) {
+    assert.equal(detectBurkinaMobileNetwork(value), null, String(value));
+  }
+});
+
+test("checkPayoutPhoneForOperator : Orange Money exige un numéro Orange", () => {
+  for (const prefix of ORANGE) assert.equal(checkPayoutPhoneForOperator("Orange Money", phoneWith(prefix)), null, prefix);
+  for (const prefix of [...MOOV, ...TELECEL]) {
+    assert.match(checkPayoutPhoneForOperator("Orange Money", phoneWith(prefix)) ?? "", /pas un numéro Orange/, prefix);
+  }
+});
+
+test("checkPayoutPhoneForOperator : Moov Money exige un numéro Moov", () => {
+  for (const prefix of MOOV) assert.equal(checkPayoutPhoneForOperator("Moov Money", phoneWith(prefix)), null, prefix);
+  for (const prefix of [...ORANGE, ...TELECEL]) {
+    assert.match(checkPayoutPhoneForOperator("Moov Money", phoneWith(prefix)) ?? "", /pas un numéro Moov/, prefix);
+  }
+});
+
+test("checkPayoutPhoneForOperator : Wave accepte tout numéro mobile du Burkina", () => {
+  for (const prefix of [...ORANGE, ...MOOV, ...TELECEL]) {
+    assert.equal(checkPayoutPhoneForOperator("Wave", phoneWith(prefix)), null, prefix);
+  }
+});
+
+test("checkPayoutPhoneForOperator refuse le fixe, un préfixe inconnu et un opérateur inconnu", () => {
+  for (const operator of ALLOWED_OPERATORS) {
+    for (const prefix of NOT_MOBILE) {
+      assert.equal(checkPayoutPhoneForOperator(operator, phoneWith(prefix)), NOT_MOBILE_PHONE_MESSAGE, `${operator} ${prefix}`);
+    }
+    assert.equal(checkPayoutPhoneForOperator(operator, "54154862"), NOT_MOBILE_PHONE_MESSAGE, operator);
+  }
+  for (const operator of ["", "wave", "Telecel", "MTN", null, undefined]) {
+    assert.equal(checkPayoutPhoneForOperator(operator, phoneWith("54")), "Choisissez l’opérateur Mobile Money.", String(operator));
+  }
+  assert.equal(NOT_MOBILE_PHONE_MESSAGE, "Ce numéro n’est pas un numéro mobile du Burkina Faso.");
+});
+
+test("validatePartnershipInput accepte Wave", () => {
+  const result = validatePartnershipInput({
+    operator: "Wave",
+    holderName: "Agent Comptable",
+    acceptContract: true,
+    certifyAuthorsConsent: true,
+    acceptContentResponsibility: true,
+  });
+  assert.equal(result.ok, true);
+  if (result.ok) assert.equal(result.data.operator, "Wave");
 });
