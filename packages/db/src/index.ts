@@ -384,6 +384,17 @@ export type {
   PayoutPhoneManualStatus,
   PendingPayoutPhoneManualRequest,
 } from "./payout-phone-verification";
+export {
+  getUniversityPayoutBalance,
+  listUniversityPayouts,
+  recordUniversityPayout,
+  UNIVERSITY_PAYOUT_MAX_XOF,
+} from "./university-payouts";
+export type {
+  RecordUniversityPayoutResult,
+  UniversityPayoutBalance,
+  UniversityPayoutRow,
+} from "./university-payouts";
 export { setUniversityVisibility } from "./university-visibility";
 export { setUniversityDashboardHidden } from "./university-dashboard-visibility";
 export { deletePendingUniversityRequest } from "./university-request-deletion";

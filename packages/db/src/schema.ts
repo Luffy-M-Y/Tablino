@@ -114,6 +114,27 @@ export const payoutPhoneManualRequests = pgTable("payout_phone_manual_requests",
   index("payout_phone_manual_requests_university_idx").on(t.universityId, t.createdAt),
 ]).enableRLS();
 
+// Versements faits à la main par le siège (accord du 05/12) : registre sans modification ni
+// suppression. Solde dû = parts université des paiements moins la somme des versements.
+export const universityPayouts = pgTable("university_payouts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  universityId: uuid("university_id")
+    .references(() => universities.id, { onDelete: "restrict" })
+    .notNull(),
+  amountXof: integer("amount_xof").notNull(),
+  operator: text("operator").notNull(),
+  operatorReference: varchar("operator_reference", { length: 64 }).notNull(),
+  transferredAt: timestamp("transferred_at", { withTimezone: true }).notNull(),
+  recordedBy: uuid("recorded_by")
+    .references(() => users.id, { onDelete: "restrict" })
+    .notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  check("university_payouts_amount_check", sql`${t.amountXof} > 0`),
+  uniqueIndex("university_payouts_operator_reference_uq").on(t.operator, t.operatorReference),
+  index("university_payouts_university_idx").on(t.universityId, t.transferredAt),
+]).enableRLS();
+
 // ─── Programs (filières) ──────────────────────────────────────────────────────
 
 export const programs = pgTable("programs", {
