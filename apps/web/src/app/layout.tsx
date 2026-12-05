@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { Suspense } from "react";
 import "./globals.css";
 import { TenantGate } from "@/components/layout/TenantGate";
+import { NavigationProgress } from "@/components/navigation-progress";
 import { UniversityTag } from "@/components/layout/UniversityTag";
 
 const jakarta = localFont({
@@ -70,6 +71,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </div>
         </div>
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
         <Suspense
           fallback={
             <main

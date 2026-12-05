@@ -3,7 +3,7 @@
 import { gsap } from "gsap";
 import { Menu, Search, X } from "lucide-react";
 import Image from "next/image";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { focusRing } from "@/components/ui/kit";
 import { FindUniversityLink } from "./FindUniversityLink";
 
@@ -26,6 +26,7 @@ function reducedMotion() {
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
   const closingRef = useRef(false);
 
   useLayoutEffect(() => {
@@ -62,6 +63,32 @@ export function SiteHeader() {
       },
     });
   }
+
+  // Le menu ouvert se ferme par un toucher hors du menu, ou par Échap (demande du 05/12).
+  useEffect(function () {
+    if (!open) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as Node | null;
+      if (target === null) return;
+      if (menuRef.current?.contains(target) || buttonRef.current?.contains(target)) return;
+      closeMenu();
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        closeMenu();
+        buttonRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return function () {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
 
   return (
     <header data-mo-header className="sticky top-0 z-50 border-b border-[color:var(--color-border)] bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75">
@@ -113,6 +140,7 @@ export function SiteHeader() {
           </div>
 
           <button
+            ref={buttonRef}
             type="button"
             onClick={() => {
               if (open) closeMenu();
