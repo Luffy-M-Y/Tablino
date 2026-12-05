@@ -95,8 +95,8 @@ export default async function CoursRessourcesPage({
                 key={r.id}
                 className={`flex items-center justify-between gap-4 ${cardClass}`}
               >
-                <div className="min-w-0">
-                  <p className="font-medium text-[color:var(--color-text)] truncate">{title}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium text-[color:var(--color-text)] [overflow-wrap:anywhere]">{title}</p>
                   <p className={`text-xs ${mutedClass} mt-0.5`}>
                     {FORMAT_LABELS[r.format] ?? r.format}
                     {fileSize ? ` \u00b7 ${fileSize}` : ""}

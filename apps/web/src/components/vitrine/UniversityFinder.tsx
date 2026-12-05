@@ -3,6 +3,7 @@
 import { ArrowUpRight, Search } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { focusRing } from "@/components/ui/kit";
+import { SearchHighlight } from "@/components/ui/SearchHighlight";
 import { UNIVERSITY_FINDER_INPUT_ID } from "@/components/vitrine/FindUniversityLink";
 import { filterUniversities, UNIVERSITY_FINDER_MAX_QUERY_LENGTH } from "@/lib/university-finder.mjs";
 
@@ -92,9 +93,9 @@ export function UniversityFinder({
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold text-[color:var(--color-foreground)]">{university.name}</span>
+                  <span className="block font-semibold text-[color:var(--color-foreground)] [overflow-wrap:anywhere]"><SearchHighlight text={university.name} query={query} /></span>
                   <span className="block text-sm text-[color:var(--color-muted-foreground)]">
-                    {university.locality ? `${university.acronym}, ${university.locality}` : university.acronym}
+                    <SearchHighlight text={university.locality ? `${university.acronym}, ${university.locality}` : university.acronym} query={query} />
                     <span className="sr-only"> : {linkHint}</span>
                   </span>
                 </span>

@@ -4,6 +4,14 @@ import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { loadAdminSearchIndexAction, type AdminSearchIndex } from "@/app/admin-search/actions";
 import { searchAdminCatalog } from "@/lib/admin-search.mjs";
+import { SearchHighlight } from "@/components/search-highlight";
+
+// Une couleur par type de résultat : filière, cours (bleu), devoir (orange).
+const KIND_BADGE_CLASS: Record<string, string> = {
+  program: "bg-sky-100 text-sky-900",
+  resource: "bg-blue-100 text-blue-900",
+  assignment: "bg-orange-100 text-orange-900",
+};
 
 const headerFocusStyle = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 const panelFocusStyle = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900";
@@ -109,7 +117,14 @@ export default function AdminSearchBox() {
                       className={"flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm hover:bg-slate-100 " + panelFocusStyle}
                       onClick={() => setOpen(false)}
                     >
-                      <span>{result.segments.join(" / ")}</span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className={"shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold " + (KIND_BADGE_CLASS[result.kind] ?? "bg-slate-100 text-slate-700")}>
+                          {result.segments[0]}
+                        </span>
+                        <span className="min-w-0 [overflow-wrap:anywhere]">
+                          <SearchHighlight text={result.segments.slice(1).join(" / ")} query={query} />
+                        </span>
+                      </span>
                       {result.status === "draft" && (
                         <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
                           Brouillon

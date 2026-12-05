@@ -44,6 +44,59 @@ function normalizeSearchText(value: string): string {
   return normalized;
 }
 
+// Un cours ou un devoir est trouvé par son titre, sa matière ou sa filière :
+// « info » garde ainsi les documents de la filière Informatique.
+function documentMatches(row: SearchSubjectRow & { title: string }, normalizedQuery: string): boolean {
+  return (
+    normalizeSearchText(row.title).includes(normalizedQuery)
+    || normalizeSearchText(row.subjectName).includes(normalizedQuery)
+    || normalizeSearchText(row.programName).includes(normalizedQuery)
+  );
+}
+
+export type SearchHighlightPart = { text: string; match: boolean };
+
+/**
+ * Découpe un texte en morceaux, avec match: true sur chaque occurrence de la requête
+ * (accents et majuscules ignorés). Requête de moins de 2 caractères : un seul morceau.
+ */
+export function splitSearchHighlight(text: string, query: string): SearchHighlightPart[] {
+  const source = String(text ?? "");
+  const needle = normalizeSearchText(query);
+  if (needle.length < 2 || source.length === 0) {
+    return [{ text: source, match: false }];
+  }
+  // Texte normalisé caractère par caractère, avec l'indice d'origine de chaque caractère.
+  let normalized = "";
+  const origin: number[] = [];
+  for (let index = 0; index < source.length; index += 1) {
+    // Même règle que normalizeSearchText, sans trim : minuscules, puis accents retirés.
+    const decomposed = source[index].toLowerCase().normalize("NFD");
+    let base = "";
+    for (const piece of decomposed) {
+      const code = piece.charCodeAt(0);
+      if (code < 768 || code > 879) base += piece;
+    }
+    for (const char of base) {
+      normalized += char;
+      origin.push(index);
+    }
+  }
+  const parts: SearchHighlightPart[] = [];
+  let cursor = 0;
+  let from = normalized.indexOf(needle);
+  while (from !== -1) {
+    const start = origin[from];
+    const end = origin[from + needle.length - 1] + 1;
+    if (start > cursor) parts.push({ text: source.slice(cursor, start), match: false });
+    parts.push({ text: source.slice(start, end), match: true });
+    cursor = end;
+    from = normalized.indexOf(needle, from + needle.length);
+  }
+  if (cursor < source.length) parts.push({ text: source.slice(cursor), match: false });
+  return parts;
+}
+
 export function searchCatalog(
   catalog: SearchCatalog,
   query: string,
@@ -103,8 +156,7 @@ export function searchCatalog(
 
   if (scope === "all") {
     for (const resource of catalog.resources) {
-      const normalizedTitle = normalizeSearchText(resource.title);
-      if (normalizedTitle.includes(normalizedQuery)) {
+      if (documentMatches(resource, normalizedQuery)) {
         results.push({
           kind: "resource",
           label: resource.title,
@@ -131,8 +183,7 @@ export function searchCatalog(
     }
 
     for (const assignment of catalog.assignments) {
-      const normalizedTitle = normalizeSearchText(assignment.title);
-      if (normalizedTitle.includes(normalizedQuery)) {
+      if (documentMatches(assignment, normalizedQuery)) {
         results.push({
           kind: "assignment",
           label: assignment.title,

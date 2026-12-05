@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { AdminCard, AdminSearchField } from "@/components/admin-ui";
 import { normalizeSearchValue } from "@/lib/search-normalization.mjs";
+import { SearchHighlight } from "@/components/search-highlight";
 import { deleteSubjectAction, renameSubjectAction } from "../../actions";
 import { DeleteControl, RenameControl } from "../../structure-edit-controls";
 
@@ -45,7 +46,7 @@ export function SubjectsSearch({ universityId, subjects }: Props) {
           {matchingSubjects.map((subject) => (
             <li key={subject.id}>
               <AdminCard className="p-4">
-                {subject.name}
+                <SearchHighlight text={subject.name} query={query} />
                 <div className="mt-3 flex items-center gap-2">
                   <RenameControl
                     action={renameSubjectAction}

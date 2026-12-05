@@ -97,7 +97,7 @@ export default async function DevoirsListePage({
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium text-[color:var(--color-text)]">{title}</p>
+                    <p className="font-medium text-[color:var(--color-text)] [overflow-wrap:anywhere]">{title}</p>
                     {a.instructions && (
                       <p className={`text-sm ${mutedClass} mt-1 line-clamp-2`}>{a.instructions}</p>
                     )}

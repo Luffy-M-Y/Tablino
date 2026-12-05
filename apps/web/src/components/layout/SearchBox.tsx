@@ -5,9 +5,18 @@ import Link from "next/link";
 import { Search, X } from "lucide-react";
 import { loadSearchIndexAction } from "@/app/recherche/actions";
 import type { SearchCatalog } from "@tablino/db";
-import { searchCatalog } from "@tablino/db/search-catalog";
+import { searchCatalog, type SearchResultKind } from "@tablino/db/search-catalog";
+import { SearchHighlight } from "@/components/ui/SearchHighlight";
 
 type Scope = "all" | "program" | "subject";
+
+// Une couleur par type de résultat : filière, matière, cours (bleu de la marque), devoir (orange des devoirs).
+const KIND_BADGE_CLASS: Record<SearchResultKind, string> = {
+  program: "bg-sky-100 text-sky-900",
+  subject: "bg-violet-100 text-violet-900",
+  resource: "bg-blue-100 text-blue-900",
+  assignment: "bg-orange-100 text-orange-900",
+};
 type IndexState =
   | { status: "idle" | "loading" | "error" }
   | { status: "ready"; catalog: SearchCatalog };
@@ -180,8 +189,12 @@ export function SearchBox() {
                           setOpen(false);
                         }}
                       >
-                        <span className="font-medium text-[color:var(--color-foreground)]">{result.segments[0]}</span>
-                        <span className="text-[color:var(--color-muted-foreground)]">{result.segments.slice(1).join(" / ")}</span>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${KIND_BADGE_CLASS[result.kind]}`}>
+                          {result.segments[0]}
+                        </span>
+                        <span className="min-w-0 text-[color:var(--color-muted-foreground)] [overflow-wrap:anywhere]">
+                          <SearchHighlight text={result.segments.slice(1).join(" / ")} query={query} />
+                        </span>
                       </Link>
                     </li>
                   );

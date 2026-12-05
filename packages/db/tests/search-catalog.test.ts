@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SEARCH_RESULT_LIMIT, searchCatalog, type SearchCatalog } from "../src/search-catalog";
+import { SEARCH_RESULT_LIMIT, searchCatalog, splitSearchHighlight, type SearchCatalog } from "../src/search-catalog";
 
 function createCatalog() {
   return {
@@ -238,4 +238,45 @@ test("limit applies after sorting and truncated flag is true", () => {
   const result = searchCatalog(catalog, "programme", "program");
   assert.equal(result.results.length, SEARCH_RESULT_LIMIT);
   assert.equal(result.truncated, true);
+});
+
+test("a document is found by its program or subject name, not only its title", () => {
+  const catalog = createCatalog();
+  const byProgram = searchCatalog(catalog, "info", "all");
+  const kinds = byProgram.results.map((item) => item.kind);
+  assert.deepEqual(kinds, ["program", "resource", "assignment"]);
+  assert.equal(byProgram.results[2].label, "Devoir d introduction");
+  const bySubject = searchCatalog(catalog, "reseaux", "all");
+  assert.deepEqual(bySubject.results.map((item) => item.kind), ["subject", "resource", "assignment"]);
+  const none = searchCatalog(catalog, "biolo", "all");
+  assert.deepEqual(none.results.map((item) => item.kind), ["program"]);
+});
+
+test("program and subject scopes still exclude documents", () => {
+  const catalog = createCatalog();
+  assert.deepEqual(searchCatalog(catalog, "info", "program").results.map((item) => item.kind), ["program"]);
+  assert.deepEqual(searchCatalog(catalog, "info", "subject").results.map((item) => item.kind), []);
+});
+
+test("highlight splits every occurrence, ignoring accents and case", () => {
+  assert.deepEqual(splitSearchHighlight("Étude des études", "etu"), [
+    { text: "Étu", match: true },
+    { text: "de des ", match: false },
+    { text: "étu", match: true },
+    { text: "des", match: false },
+  ]);
+  assert.deepEqual(splitSearchHighlight("Informatique/ Development Web", "  INFO "), [
+    { text: "Info", match: true },
+    { text: "rmatique/ Development Web", match: false },
+  ]);
+  assert.deepEqual(splitSearchHighlight("Plan B", "n b"), [
+    { text: "Pla", match: false },
+    { text: "n B", match: true },
+  ]);
+});
+
+test("highlight leaves text untouched for short or absent queries", () => {
+  assert.deepEqual(splitSearchHighlight("Informatique", "i"), [{ text: "Informatique", match: false }]);
+  assert.deepEqual(splitSearchHighlight("Informatique", "zz"), [{ text: "Informatique", match: false }]);
+  assert.deepEqual(splitSearchHighlight("", "info"), [{ text: "", match: false }]);
 });
