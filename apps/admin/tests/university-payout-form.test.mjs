@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   formatPayoutDateTimeValue,
+  formatPayoutHistoryLabel,
   parseUniversityPayoutForm,
   universityPayoutRefusalMessage,
 } from "../src/lib/university-payout-form.mjs";
@@ -68,4 +69,12 @@ test("universityPayoutRefusalMessage : chaque refus a son message, inconnu → m
   }
   assert.equal(universityPayoutRefusalMessage("toString"), "Versement non enregistré. Réessayez.");
   assert.equal(universityPayoutRefusalMessage(null), "Versement non enregistré. Réessayez.");
+});
+
+test("formatPayoutHistoryLabel : singulier pour 1, pluriel sinon, nombre invalide → 0", () => {
+  assert.equal(formatPayoutHistoryLabel(1), "Voir le versement (1)");
+  assert.equal(formatPayoutHistoryLabel(3), "Voir les versements (3)");
+  for (const value of [0, -2, 1.5, Number.NaN, "4", null]) {
+    assert.equal(formatPayoutHistoryLabel(value), "Voir les versements (0)", String(value));
+  }
 });

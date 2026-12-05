@@ -5,5 +5,6 @@ export function parseUniversityPayoutForm(input: {
 }):
   | { ok: true; amountXof: number; operatorReference: string; transferredAt: Date }
   | { ok: false; message: string };
+export function formatPayoutHistoryLabel(count: unknown): string;
 export function formatPayoutDateTimeValue(date: unknown): string;
 export function universityPayoutRefusalMessage(reason: unknown): string;

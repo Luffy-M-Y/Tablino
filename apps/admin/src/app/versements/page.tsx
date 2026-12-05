@@ -1,10 +1,10 @@
-import { isPayoutPhoneVerified, listUniversityPayoutOverview } from "@tablino/db";
+import { isPayoutPhoneVerified, listUniversityPayoutOverview, listUniversityPayouts } from "@tablino/db";
 import AdminPage from "@/components/admin-page";
 import { requireAdminPermission } from "@/lib/authorization";
 import { formatAmount } from "@/lib/format-amount.mjs";
 import { decryptPayoutNumberWithEnv } from "@/lib/payout-encryption.mjs";
 import { formatBurkinaPhoneForDisplay, hashPayoutPhone } from "@/lib/payout-phone-verification.mjs";
-import { formatPayoutDateTimeValue } from "@/lib/university-payout-form.mjs";
+import { formatPayoutDateTimeValue, formatPayoutHistoryLabel } from "@/lib/university-payout-form.mjs";
 import { PayoutForm } from "./payout-form";
 
 // Versements faits à la main par le siège (accord du 05/12) : super admin seul.
@@ -24,9 +24,12 @@ export default async function PayoutsPage() {
       phone = null;
       verified = false;
     }
-    return { ...row, phone, verified };
+    // Historique en lecture seule (accord du 05/12), du plus récent au plus ancien.
+    const history = await listUniversityPayouts(row.universityId);
+    return { ...row, phone, verified, history };
   }));
   const defaultTransferredAt = formatPayoutDateTimeValue(new Date());
+  const historyDateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "UTC" });
 
   return (
     <AdminPage
@@ -79,6 +82,23 @@ export default async function PayoutsPage() {
                     </div>
                   </dl>
                 </div>
+                {row.history.length > 0 ? (
+                  <details className="group mt-4 rounded-[var(--radius-rounded)] border border-[color:var(--color-border)]">
+                    <summary className="cursor-pointer select-none px-4 py-2 text-sm font-medium text-slate-800">
+                      {formatPayoutHistoryLabel(row.history.length)}
+                    </summary>
+                    <ul className="divide-y divide-[color:var(--color-border)] border-t border-[color:var(--color-border)] text-sm">
+                      {row.history.map((payout) => (
+                        <li key={payout.id} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2">
+                          <span className="text-slate-600">
+                            {historyDateFormat.format(payout.transferredAt)} &middot; {payout.operator} &middot; réf. {payout.operatorReference}
+                          </span>
+                          <span className="font-semibold tabular-nums text-slate-900">{formatAmount(payout.amountXof)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
                 {row.verified && readable && row.dueXof > 0 ? (
                   <PayoutForm
                     universityId={row.universityId}

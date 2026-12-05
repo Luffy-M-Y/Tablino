@@ -37,6 +37,12 @@ export function parseUniversityPayoutForm(input) {
   return { ok: true, amountXof: Number(amountText), operatorReference: reference, transferredAt };
 }
 
+/** Libellé de l'historique replié : « Voir les versements (N) », au singulier pour 1. */
+export function formatPayoutHistoryLabel(count) {
+  const total = Number.isSafeInteger(count) && count > 0 ? count : 0;
+  return total === 1 ? "Voir le versement (1)" : `Voir les versements (${total})`;
+}
+
 /** Valeur par défaut du champ date (« AAAA-MM-JJTHH:MM », UTC). */
 export function formatPayoutDateTimeValue(date) {
   return date instanceof Date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 16) : "";
