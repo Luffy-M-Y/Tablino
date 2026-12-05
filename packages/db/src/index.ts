@@ -386,6 +386,8 @@ export type {
 } from "./payout-phone-verification";
 export {
   getUniversityPayoutBalance,
+  getUniversityPayoutNumberEncrypted,
+  listUniversityPayoutOverview,
   listUniversityPayouts,
   recordUniversityPayout,
   UNIVERSITY_PAYOUT_MAX_XOF,
@@ -393,6 +395,7 @@ export {
 export type {
   RecordUniversityPayoutResult,
   UniversityPayoutBalance,
+  UniversityPayoutOverviewRow,
   UniversityPayoutRow,
 } from "./university-payouts";
 export { setUniversityVisibility } from "./university-visibility";

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   getUniversityPayoutBalance,
+  getUniversityPayoutNumberEncrypted,
+  listUniversityPayoutOverview,
   listUniversityPayouts,
   recordUniversityPayout,
   UNIVERSITY_PAYOUT_MAX_XOF,
@@ -27,7 +29,9 @@ function createMemoryDatabase({
         record.table = table;
         return query;
       },
+      innerJoin: () => query,
       where: () => query,
+      groupBy: () => query,
       orderBy: () => query,
       for: (lock: string) => {
         record.lock = lock;
@@ -254,5 +258,33 @@ test("listUniversityPayouts : lit le registre de l'université ; identifiant vid
 
   const none = createMemoryDatabase();
   assert.deepEqual(await listUniversityPayouts("", none.database), []);
+  assert.equal(none.selects.length, 0);
+});
+
+test("listUniversityPayoutOverview : solde par université, zéro sans paiement ni versement", async () => {
+  const details = [
+    { universityId: "u1", universityName: "Alpha", universityAcronym: "ALP", operator: "Orange Money", holderName: "A", numberEncrypted: "enc-1" },
+    { universityId: "u2", universityName: "Beta", universityAcronym: null, operator: "Wave", holderName: "B", numberEncrypted: "enc-2" },
+  ];
+  const fake = createMemoryDatabase({
+    selectedRows: [details, [{ universityId: "u1", total: "9000" }, { universityId: "u9", total: "50" }], [{ universityId: "u1", total: "4000" }]],
+  });
+  assert.deepEqual(await listUniversityPayoutOverview(fake.database), [
+    { ...details[0], earnedXof: 9000, paidXof: 4000, dueXof: 5000 },
+    { ...details[1], earnedXof: 0, paidXof: 0, dueXof: 0 },
+  ]);
+  assert.equal(fake.selects[0]?.table, schema.universityPayoutDetails);
+  assert.equal(fake.selects[1]?.table, schema.subscriptions);
+  assert.equal(fake.selects[2]?.table, schema.universityPayouts);
+});
+
+test("getUniversityPayoutNumberEncrypted : numéro chiffré ou null", async () => {
+  const fake = createMemoryDatabase({ selectedRows: [[{ numberEncrypted: "enc-1" }]] });
+  assert.equal(await getUniversityPayoutNumberEncrypted("u1", fake.database), "enc-1");
+  assert.equal(fake.selects[0]?.table, schema.universityPayoutDetails);
+  const missing = createMemoryDatabase({ selectedRows: [[]] });
+  assert.equal(await getUniversityPayoutNumberEncrypted("u1", missing.database), null);
+  const none = createMemoryDatabase();
+  assert.equal(await getUniversityPayoutNumberEncrypted("", none.database), null);
   assert.equal(none.selects.length, 0);
 });

@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import type { db as sharedDb } from "./client";
 import * as schema from "./schema";
 
@@ -63,6 +63,84 @@ export async function getUniversityPayoutBalance(
   const paidXof = toAmount(paid?.total);
   if (Number.isNaN(earnedXof) || Number.isNaN(paidXof)) return null;
   return { earnedXof, paidXof, dueXof: earnedXof - paidXof };
+}
+
+export type UniversityPayoutOverviewRow = {
+  universityId: string;
+  universityName: string;
+  universityAcronym: string | null;
+  operator: string;
+  holderName: string;
+  numberEncrypted: string;
+  earnedXof: number;
+  paidXof: number;
+  dueXof: number;
+};
+
+/**
+ * Page Versements du siège : chaque université qui a des coordonnées de versement, avec son
+ * solde. Le numéro reste chiffré ici ; l'application le déchiffre pour le super admin seul.
+ */
+export async function listUniversityPayoutOverview(
+  database?: PayoutDatabase,
+): Promise<UniversityPayoutOverviewRow[]> {
+  const dbInstance = await resolveDatabase(database);
+  const details = await dbInstance
+    .select({
+      universityId: schema.universityPayoutDetails.universityId,
+      universityName: schema.universities.name,
+      universityAcronym: schema.universities.acronym,
+      operator: schema.universityPayoutDetails.mobileMoneyOperator,
+      holderName: schema.universityPayoutDetails.mobileMoneyHolderName,
+      numberEncrypted: schema.universityPayoutDetails.mobileMoneyNumberEncrypted,
+    })
+    .from(schema.universityPayoutDetails)
+    .innerJoin(schema.universities, eq(schema.universities.id, schema.universityPayoutDetails.universityId))
+    .orderBy(asc(schema.universities.name));
+  const earnedRows = await dbInstance
+    .select({
+      universityId: schema.subscriptions.universityId,
+      total: sql<string>`coalesce(sum(${schema.subscriptions.universityAmount}), 0)`,
+    })
+    .from(schema.subscriptions)
+    .where(and(
+      eq(schema.subscriptions.status, "paid"),
+      eq(schema.subscriptions.webhookVerified, true),
+      eq(schema.subscriptions.currency, "XOF"),
+      isNotNull(schema.subscriptions.universityId),
+      isNotNull(schema.subscriptions.universityAmount),
+    ))
+    .groupBy(schema.subscriptions.universityId);
+  const paidRows = await dbInstance
+    .select({
+      universityId: schema.universityPayouts.universityId,
+      total: sql<string>`coalesce(sum(${schema.universityPayouts.amountXof}), 0)`,
+    })
+    .from(schema.universityPayouts)
+    .groupBy(schema.universityPayouts.universityId);
+
+  const earnedBy = new Map(earnedRows.map((row) => [row.universityId, toAmount(row.total)]));
+  const paidBy = new Map(paidRows.map((row) => [row.universityId, toAmount(row.total)]));
+  return details.map((row) => {
+    const earnedXof = earnedBy.get(row.universityId) ?? 0;
+    const paidXof = paidBy.get(row.universityId) ?? 0;
+    return { ...row, earnedXof, paidXof, dueXof: earnedXof - paidXof };
+  });
+}
+
+/** Numéro de versement chiffré d'une université, ou null (pour le calcul de son empreinte). */
+export async function getUniversityPayoutNumberEncrypted(
+  universityId: string,
+  database?: PayoutDatabase,
+): Promise<string | null> {
+  if (!universityId) return null;
+  const dbInstance = await resolveDatabase(database);
+  const [row] = await dbInstance
+    .select({ numberEncrypted: schema.universityPayoutDetails.mobileMoneyNumberEncrypted })
+    .from(schema.universityPayoutDetails)
+    .where(eq(schema.universityPayoutDetails.universityId, universityId))
+    .limit(1);
+  return row?.numberEncrypted ?? null;
 }
 
 export type UniversityPayoutRow = {

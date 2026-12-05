@@ -29,6 +29,7 @@ import {
   ScanLine,
   ShieldCheck,
   Trash2,
+  Wallet,
   Upload,
   User,
   UserCheck,
@@ -62,6 +63,7 @@ const MENU_ICONS = {
   DollarSign,
   ImageIcon,
   Trash2,
+  Wallet,
 };
 
 const HEADER_SHORTCUTS = [
