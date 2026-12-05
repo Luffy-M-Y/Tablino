@@ -5,7 +5,12 @@ import { redirect } from "next/navigation";
 import { buildAdminLoginUrl } from "@/lib/admin-return-url.mjs";
 import { requireApprovedUniversityAdmin } from "@/lib/authorization";
 import { CONTRACT_VERSION } from "@/lib/partnership-contract.mjs";
-import { validatePartnershipInput } from "@/lib/partnership-validation.mjs";
+import {
+  NOT_MOBILE_PHONE_MESSAGE,
+  checkPayoutPhoneForOperator,
+  detectBurkinaMobileNetwork,
+  validatePartnershipInput,
+} from "@/lib/partnership-validation.mjs";
 import { encryptPayoutNumberWithEnv } from "@/lib/payout-encryption.mjs";
 import {
   buildWhatsappVerificationLink,
@@ -56,6 +61,26 @@ export async function completePartnershipAction(
     return { status: "error", message, errors: { confirmAddresses: message } };
   }
 
+  const phoneResult = parseAndValidateBurkinaPhone(phone);
+  if (!phoneResult.ok || phoneResult.phone === null) {
+    const phoneError = !phoneResult.ok ? phoneResult.error : "Le numéro de téléphone est obligatoire.";
+    return {
+      status: "error",
+      message: phoneError,
+      errors: { phone: phoneError },
+    };
+  }
+
+  // Opérateur choisi et numéro contrôlés ensemble (accord du 05/12) : Orange et Moov par préfixe, Wave tout mobile.
+  const operatorPhoneError = checkPayoutPhoneForOperator(operator, phoneResult.phone);
+  if (operatorPhoneError !== null) {
+    return {
+      status: "error",
+      message: operatorPhoneError,
+      errors: { phone: operatorPhoneError },
+    };
+  }
+
   const validation = validatePartnershipInput({
     operator,
     holderName,
@@ -70,16 +95,6 @@ export async function completePartnershipAction(
       status: "error",
       message: firstErrorMessage,
       errors: validation.errors,
-    };
-  }
-
-  const phoneResult = parseAndValidateBurkinaPhone(phone);
-  if (!phoneResult.ok || phoneResult.phone === null) {
-    const phoneError = !phoneResult.ok ? phoneResult.error : "Le numéro de téléphone est obligatoire.";
-    return {
-      status: "error",
-      message: phoneError,
-      errors: { phone: phoneError },
     };
   }
 
@@ -254,6 +269,9 @@ export async function startPayoutPhoneVerificationAction(rawPhone: string): Prom
   if (!phoneResult.ok || phoneResult.phone === null) {
     return { ok: false, message: !phoneResult.ok ? phoneResult.error : "Le numéro de téléphone est obligatoire." };
   }
+  if (detectBurkinaMobileNetwork(phoneResult.phone) === null) {
+    return { ok: false, message: NOT_MOBILE_PHONE_MESSAGE };
+  }
   const code = generatePayoutPhoneCode();
   const keyHex = process.env.PAYOUT_ENCRYPTION_KEY;
   const phoneHash = hashPayoutPhone(phoneResult.phone, keyHex);
@@ -314,6 +332,9 @@ export async function requestPayoutPhoneManualVerificationAction(rawPhone: strin
   const phoneResult = parseAndValidateBurkinaPhone(typeof rawPhone === "string" ? rawPhone : "");
   if (!phoneResult.ok || phoneResult.phone === null) {
     return { ok: false, message: !phoneResult.ok ? phoneResult.error : "Le numéro de téléphone est obligatoire." };
+  }
+  if (detectBurkinaMobileNetwork(phoneResult.phone) === null) {
+    return { ok: false, message: NOT_MOBILE_PHONE_MESSAGE };
   }
   const unavailable = { ok: false, message: "Demande impossible pour le moment. Réessayez plus tard." } as const;
   const phoneHash = hashPayoutPhone(phoneResult.phone, process.env.PAYOUT_ENCRYPTION_KEY);
