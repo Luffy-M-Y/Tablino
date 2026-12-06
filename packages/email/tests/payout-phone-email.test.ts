@@ -48,10 +48,12 @@ test("alerte du siège sans lien : renvoi vers la console", async () => {
   assert.match(payload.textContent, /page Validations/);
 });
 
-test("e-mail à l'université : numéro vérifié, conditions de publication à accepter", async () => {
+test("e-mail à l'université : numéro vérifié, versement et partenariat en attente", async () => {
   const payload = await captureEmail(() => sendPayoutPhoneVerifiedEmail("admin@u.example.test", "Université <U>"));
   assert.deepEqual(payload.to, [{ email: "admin@u.example.test" }]);
   assert.equal(payload.subject, "Votre numéro Mobile Money a été vérifié");
   assert.match(payload.htmlContent, /Université &lt;U&gt;/);
   assert.match(payload.textContent, /accepter les conditions de publication/);
+  assert.match(payload.textContent, /Votre part des abonnements sera versée sur ce numéro\./);
+  assert.match(payload.htmlContent, /Si votre partenariat n'est pas encore finalisé/);
 });

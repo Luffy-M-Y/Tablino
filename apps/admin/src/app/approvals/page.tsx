@@ -96,7 +96,7 @@ export default async function ApprovalsPage({
           </h2>
           <p className="mb-4 text-sm text-slate-600">
             Ces universités n’ont pas WhatsApp sur leur numéro. Faites un petit dépôt test, puis validez si le dépôt est arrivé.
-            La validation active seulement le bouton du contrat de l’université.
+            La validation n’accepte rien à la place de l’université : elle débloque son contrat si le partenariat est en attente, ou confirme son numéro de versement si elle est active.
           </p>
           <ul className="space-y-4">
             {phoneItems.map((item) => (

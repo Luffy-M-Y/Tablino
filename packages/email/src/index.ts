@@ -145,7 +145,7 @@ export async function sendPayoutPhoneManualRequestAlertEmail(
   });
 }
 
-/** L'université apprend que le siège a vérifié son numéro : elle peut valider le contrat. */
+/** L'université apprend que le siège a vérifié son numéro (partenariat en attente ou université active). */
 export async function sendPayoutPhoneVerifiedEmail(
   to: string,
   universityName: string,
@@ -156,8 +156,8 @@ export async function sendPayoutPhoneVerifiedEmail(
   return sendBrevoEmail({
     to,
     subject: "Votre numéro Mobile Money a été vérifié",
-    htmlContent: `<p>Le siège MyTablino a vérifié le numéro Mobile Money de <strong>${safeName}</strong>.</p><p>Vous pouvez maintenant accepter les conditions de publication depuis votre Espace Établissement.</p>`,
-    textContent: `Le siège MyTablino a vérifié le numéro Mobile Money de ${textName}.\nVous pouvez maintenant accepter les conditions de publication depuis votre Espace Établissement.`,
+    htmlContent: `<p>Le siège MyTablino a vérifié le numéro Mobile Money de <strong>${safeName}</strong>.</p><p>Votre part des abonnements sera versée sur ce numéro. Si votre partenariat n'est pas encore finalisé, vous pouvez maintenant accepter les conditions de publication depuis votre Espace Établissement.</p>`,
+    textContent: `Le siège MyTablino a vérifié le numéro Mobile Money de ${textName}.\nVotre part des abonnements sera versée sur ce numéro. Si votre partenariat n'est pas encore finalisé, vous pouvez maintenant accepter les conditions de publication depuis votre Espace Établissement.`,
   });
 }
 
