@@ -5,6 +5,7 @@ import { getStudentSessionUser } from "@/lib/authorization";
 import { fetchGeniusPayPayment } from "@/lib/geniuspay";
 import {
   decidePaymentConfirmation,
+  resolveGeniusPayEnvironmentPolicy,
   GENIUSPAY_PROVIDER,
   verifyPaymentReferenceToken,
 } from "@/lib/geniuspay-payment.mjs";
@@ -47,13 +48,17 @@ export async function GET(request: NextRequest) {
   // GeniusPay injoignable : le cookie reste, l'étudiant peut vérifier de nouveau.
   if (!fetched.ok) return finish("attente", false);
 
+  const environmentPolicy = resolveGeniusPayEnvironmentPolicy(process.env);
+  if (environmentPolicy.sandboxInProduction) {
+    console.warn(JSON.stringify({ code: "geniuspay_sandbox_accepted_in_production", provider: GENIUSPAY_PROVIDER }));
+  }
   const decision = decidePaymentConfirmation({
     payment: fetched.payment,
     reference,
     userId: user.id,
     universityId: user.universityId,
     expectedAmount: PLAN_CONFIG[PLAN].priceXof,
-    requireLive: process.env.NODE_ENV === "production",
+    requireLive: environmentPolicy.requireLive,
   });
   if (!decision.ok) {
     if (decision.reason === "pending") return finish("attente", false);

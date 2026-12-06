@@ -44,6 +44,10 @@ export function describeGeniusPayFailure(status: number | string, body: unknown)
 };
 export function parseCheckoutResponse(body: unknown): { ok: true; reference: string; checkoutUrl: string } | { ok: false };
 export function parsePaymentResponse(body: unknown): { ok: true; payment: GeniusPayPayment } | { ok: false };
+export function resolveGeniusPayEnvironmentPolicy(env: {
+  NODE_ENV?: string;
+  GENIUSPAY_ENVIRONMENT?: string;
+}): { requireLive: boolean; sandboxInProduction: boolean };
 export function decidePaymentConfirmation(input: {
   payment: GeniusPayPayment;
   reference: string;

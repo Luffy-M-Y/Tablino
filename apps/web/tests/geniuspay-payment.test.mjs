@@ -14,6 +14,7 @@ import {
   readLimitedText,
   verifyPaymentReferenceToken,
   verifyWebhookSignature,
+  resolveGeniusPayEnvironmentPolicy,
 } from "../src/lib/geniuspay-payment.mjs";
 
 const userId = "11111111-1111-4111-8111-111111111111";
@@ -299,4 +300,22 @@ test("webhook event yields the type and a valid reference only", () => {
   assert.deepEqual(parseWebhookEvent({ event: "payment.success", data: { reference: "bad.ref" } }), { event: "payment.success", reference: null });
   assert.deepEqual(parseWebhookEvent({ event: 3 }), { event: null, reference: null });
   assert.deepEqual(parseWebhookEvent(null), { event: null, reference: null });
+});
+
+test("resolveGeniusPayEnvironmentPolicy : live exigé en production sauf GENIUSPAY_ENVIRONMENT=sandbox exact", () => {
+  const strict = { requireLive: true, sandboxInProduction: false };
+  assert.deepEqual(resolveGeniusPayEnvironmentPolicy({ NODE_ENV: "production" }), strict);
+  for (const value of ["", "live", "Sandbox", "SANDBOX", "sandbox-test", "test", "1", "true"]) {
+    assert.deepEqual(resolveGeniusPayEnvironmentPolicy({ NODE_ENV: "production", GENIUSPAY_ENVIRONMENT: value }), strict, value);
+  }
+  assert.deepEqual(
+    resolveGeniusPayEnvironmentPolicy({ NODE_ENV: "production", GENIUSPAY_ENVIRONMENT: " sandbox " }),
+    { requireLive: false, sandboxInProduction: true },
+  );
+  for (const NODE_ENV of ["development", "test", undefined]) {
+    assert.deepEqual(
+      resolveGeniusPayEnvironmentPolicy({ NODE_ENV, GENIUSPAY_ENVIRONMENT: "live" }),
+      { requireLive: false, sandboxInProduction: false },
+    );
+  }
 });

@@ -6,6 +6,8 @@ import {
   getSuperAdminDashboard,
   getSuperAdminLectorDashboard,
   getSuperAdminRevenue,
+  getUniversityPayoutPhoneState,
+  getUniversityPayoutSummary,
 } from "@/lib/dashboard-queries";
 import { formatAmount } from "@/lib/format-amount.mjs";
 import { requireAdminAccess, requireRoleOnHost } from "@/lib/authorization";
@@ -26,7 +28,9 @@ import { getAdminProfile } from "@/lib/get-admin-profile";
 import type { AdminProfile } from "@/lib/get-admin-profile";
 import { AdminLinkCard } from "@/components/admin-ui";
 import { AnimatedCount } from "@/components/animated-count";
+import { PayoutPhoneVerifyCard } from "@/components/payout-phone-verify-card";
 import { StudentAccessCard } from "@/components/student-access-card";
+import { UniversityPayoutsCard } from "@/components/university-payouts-card";
 import { UniversityOverviewCard } from "@/components/university-overview-card";
 import { DashboardTrashButton } from "@/components/dashboard-trash";
 import { getUniversityStudentAccess } from "@/lib/structure-queries";
@@ -283,6 +287,14 @@ export default async function HomePage() {
     })
     : null;
   const studentInstallQr = studentInstallUrl ? buildQrSvgPath(studentInstallUrl) : null;
+  // Versements reçus du siège (accord du 05/12) : université active seulement.
+  const payoutSummary = university && studentAccess?.status === "active"
+    ? await getUniversityPayoutSummary(university.id)
+    : null;
+  // Numéro de versement non vérifié (université activée avant la vérification, accord du 05/12).
+  const payoutPhone = university && studentAccess?.status === "active"
+    ? await getUniversityPayoutPhoneState(university.id)
+    : null;
 
   const profile = await getAdminProfile();
   const activeHomeCards = ADMIN_HOME_CARDS.filter((card) => card.active);
@@ -317,6 +329,12 @@ export default async function HomePage() {
 
         {studentAccess && studentInstallUrl && studentInstallQr ? (
           <StudentAccessCard universityName={studentAccess.name} url={studentInstallUrl} qr={studentInstallQr} />
+        ) : null}
+
+        {payoutPhone && !payoutPhone.verified ? <PayoutPhoneVerifyCard phone={payoutPhone.phone} /> : null}
+
+        {payoutSummary ? (
+          <UniversityPayoutsCard balance={payoutSummary.balance} payouts={payoutSummary.payouts} />
         ) : null}
 
         <section aria-label="Fonctionnalités d’administration">

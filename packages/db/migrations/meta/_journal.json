@@ -239,6 +239,13 @@
       "when": 1796378371365,
       "tag": "0033_right_iceman",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796475264381,
+      "tag": "0034_wooden_chamber",
+      "breakpoints": true
     }
   ]
 }

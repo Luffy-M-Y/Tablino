@@ -7,8 +7,23 @@ import {
   getPayoutPhoneVerificationStatusAction,
   requestPayoutPhoneManualVerificationAction,
   startPayoutPhoneVerificationAction,
+  type PayoutPhoneManualRequestResult,
+  type PayoutPhoneVerificationStart,
   type PayoutPhoneVerificationStatus,
 } from "./actions";
+
+/** Actions serveur de la vérification ; l'accueil d'une université active passe les siennes (accord du 05/12). */
+export type PayoutPhoneVerificationActions = {
+  start: (phone: string) => Promise<PayoutPhoneVerificationStart>;
+  status: (phone: string) => Promise<PayoutPhoneVerificationStatus>;
+  requestManual: (phone: string) => Promise<PayoutPhoneManualRequestResult>;
+};
+
+const PARTNERSHIP_ACTIONS: PayoutPhoneVerificationActions = {
+  start: startPayoutPhoneVerificationAction,
+  status: getPayoutPhoneVerificationStatusAction,
+  requestManual: requestPayoutPhoneManualVerificationAction,
+};
 
 /** La page demande l'état toutes les 3 secondes pendant l'attente du message WhatsApp (accord du 03/12). */
 const POLL_INTERVAL_MS = 3000;
@@ -43,10 +58,13 @@ export function PayoutPhoneVerification({
   phone,
   normalizedPhone,
   onVerified,
+  actions = PARTNERSHIP_ACTIONS,
 }: {
   phone: string;
   normalizedPhone: string | null;
   onVerified: (normalizedPhone: string) => void;
+  /** Constante de module, sinon le suivi repart à chaque rendu. */
+  actions?: PayoutPhoneVerificationActions;
 }) {
   const [step, setStep] = useState<Step>({ kind: "idle" });
   const busyRef = useRef(false);
@@ -56,7 +74,7 @@ export function PayoutPhoneVerification({
     if (normalizedPhone === null) return;
     let active = true;
     const timer = window.setTimeout(() => {
-      getPayoutPhoneVerificationStatusAction(phone).then(
+      actions.status(phone).then(
         (status) => {
           const next = stepFromStatus(status);
           if (!active || next === null) return;
@@ -84,7 +102,7 @@ export function PayoutPhoneVerification({
         if (active) setStep({ kind: "expired" });
         return;
       }
-      getPayoutPhoneVerificationStatusAction(phone).then(
+      actions.status(phone).then(
         (status) => {
           if (!active) return;
           if (status.verified) {
@@ -103,7 +121,7 @@ export function PayoutPhoneVerification({
       active = false;
       window.clearInterval(interval);
     };
-  }, [step, phone, normalizedPhone, onVerified]);
+  }, [step, phone, normalizedPhone, onVerified, actions]);
 
   async function start() {
     if (busyRef.current || normalizedPhone === null) return;
@@ -113,7 +131,7 @@ export function PayoutPhoneVerification({
     if (tab) tab.opener = null;
     setStep({ kind: "starting" });
     try {
-      const result = await startPayoutPhoneVerificationAction(phone);
+      const result = await actions.start(phone);
       if (!result.ok) {
         tab?.close();
         setStep({ kind: "error", message: result.message });
@@ -134,7 +152,7 @@ export function PayoutPhoneVerification({
     busyRef.current = true;
     setStep({ kind: "requesting" });
     try {
-      const result = await requestPayoutPhoneManualVerificationAction(phone);
+      const result = await actions.requestManual(phone);
       setStep(result.ok ? { kind: "manual_pending" } : { kind: "error", message: result.message });
     } catch {
       setStep({ kind: "error", message: "Demande impossible pour le moment. Réessayez plus tard." });

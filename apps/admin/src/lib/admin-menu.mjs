@@ -4,7 +4,7 @@ import {
 } from "./admin-permissions.mjs";
 
 /**
- * @typedef {{ id: string, label: string, href: string, icon: "LayoutDashboard" | "UserCheck" | "UserPlus" | "DollarSign" | "Layers" | "ScanLine" | "Upload" | "FilePen" | "BookOpen" | "ClipboardList" | "KeyRound" | "ImageIcon" | "Trash2", disabled: false, roles?: readonly string[], permission?: string } | { id: string, label: string, icon: "LayoutDashboard" | "UserCheck" | "UserPlus" | "DollarSign" | "Layers" | "ScanLine" | "Upload" | "FilePen" | "BookOpen" | "ClipboardList" | "KeyRound" | "ImageIcon" | "Trash2", disabled: true, availabilityLabel: string, roles?: readonly string[] }} AdminMenuEntry
+ * @typedef {{ id: string, label: string, href: string, icon: "LayoutDashboard" | "UserCheck" | "UserPlus" | "DollarSign" | "Layers" | "ScanLine" | "Upload" | "FilePen" | "BookOpen" | "ClipboardList" | "KeyRound" | "ImageIcon" | "Trash2" | "Wallet", disabled: false, roles?: readonly string[], permission?: string } | { id: string, label: string, icon: "LayoutDashboard" | "UserCheck" | "UserPlus" | "DollarSign" | "Layers" | "ScanLine" | "Upload" | "FilePen" | "BookOpen" | "ClipboardList" | "KeyRound" | "ImageIcon" | "Trash2" | "Wallet", disabled: true, availabilityLabel: string, roles?: readonly string[] }} AdminMenuEntry
  */
 
 /** @type {readonly AdminMenuEntry[]} */
@@ -12,6 +12,7 @@ export const ADMIN_MENU_ITEMS = Object.freeze([
   Object.freeze({ id: "home", label: "Accueil", href: "/", icon: "LayoutDashboard", disabled: false, permission: "adminHome", roles: getAdminPermissionRoles("adminHome") }),
   Object.freeze({ id: "approvals", label: "Validations", href: "/approvals", icon: "UserCheck", disabled: false, permission: "approvals", roles: getAdminPermissionRoles("approvals") }),
   Object.freeze({ id: "revenues", label: "Revenus", href: "/revenus", icon: "DollarSign", disabled: false, permission: "revenues", roles: getAdminPermissionRoles("revenues") }),
+  Object.freeze({ id: "payouts", label: "Versements", href: "/versements", icon: "Wallet", disabled: false, permission: "payouts", roles: getAdminPermissionRoles("payouts") }),
   Object.freeze({ id: "admin-invitations", label: "Ajouter un admin", href: "/admin-invitations", icon: "UserPlus", disabled: false, permission: "invitations", roles: getAdminPermissionRoles("invitations") }),
   Object.freeze({ id: "admins", label: "Admins", href: "/admins", icon: "UserCheck", disabled: false, permission: "admins", roles: getAdminPermissionRoles("admins") }),
   Object.freeze({ id: "dashboard-trash", label: "Corbeille", href: "/corbeille", icon: "Trash2", disabled: false, permission: "dashboardTrash", roles: getAdminPermissionRoles("dashboardTrash") }),

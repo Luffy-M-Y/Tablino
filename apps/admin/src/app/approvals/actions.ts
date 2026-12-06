@@ -131,8 +131,9 @@ export async function deletePendingUniversityRequestAction(
 
 /**
  * Secours sans WhatsApp (accord du 04/12) : le super admin seul valide ou refuse le numéro
- * après son dépôt test hors ligne. La validation n'accepte pas le contrat : elle active seulement
- * le bouton de l'université, qui reçoit un e-mail (un échec d'envoi ne bloque rien).
+ * après son dépôt test hors ligne. La validation n'accepte pas le contrat : elle débloque le bouton
+ * d'une université en attente ou confirme le numéro d'une université active ; l'université reçoit
+ * un e-mail (un échec d'envoi ne bloque rien).
  */
 export async function decidePayoutPhoneManualRequestAction(formData: FormData): Promise<void> {
   const actor = await requireSuperAdminAccess();

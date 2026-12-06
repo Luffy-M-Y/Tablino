@@ -23,6 +23,7 @@ const matrix = [
   ["admins", ["super_admin", "super_admin_editor"]],
   ["totpReset", ["super_admin"]],
   ["dashboardTrash", ["super_admin"]],
+  ["payouts", ["super_admin"]],
   ["partnership", []],
 ];
 const roles = [
