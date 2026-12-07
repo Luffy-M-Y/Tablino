@@ -128,6 +128,15 @@ export {
 } from "./plans";
 export type { Plan, AccessState } from "./plans";
 export { startTrial, recordVerifiedPayment } from "./subscriptions";
+export {
+  getStudentPaymentContact,
+  listOpenPaymentCheckouts,
+  markPaymentCheckoutCompleted,
+  recordPaymentCheckout,
+  PAYMENT_CHECKOUT_OPEN_HOURS,
+  PAYMENT_CHECKOUT_SCAN_LIMIT,
+} from "./payment-checkouts";
+export type { PaymentCheckoutRow } from "./payment-checkouts";
 export type {
   StartTrialResult,
   RecordVerifiedPaymentInput,

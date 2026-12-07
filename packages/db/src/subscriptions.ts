@@ -73,6 +73,8 @@ export type RecordVerifiedPaymentInput = {
   provider: string;
   transactionId: string;
   amountXof: number;
+  /** Net reçu après les frais de l'agrégateur (accord du 07/12) ; absent ou null = part sur le brut. */
+  netAmountXof?: number | null;
 };
 
 export type RecordVerifiedPaymentResult =
@@ -90,6 +92,7 @@ export type RecordVerifiedPaymentResult =
     reason:
       | "invalid_plan"
       | "amount_mismatch"
+      | "invalid_net"
       | "not_found"
       | "revoked"
       | "university_not_found"
@@ -106,6 +109,10 @@ export async function recordVerifiedPayment(
   const plan: Plan = input.plan;
   if (input.amountXof !== PLAN_CONFIG[plan].priceXof) {
     return { ok: false, reason: "amount_mismatch" };
+  }
+  const netAmount = input.netAmountXof ?? null;
+  if (netAmount !== null && (!Number.isSafeInteger(netAmount) || netAmount <= 0 || netAmount > input.amountXof)) {
+    return { ok: false, reason: "invalid_net" };
   }
 
   return (await resolveDatabase(database)).transaction(async (tx) => {
@@ -138,8 +145,14 @@ export async function recordVerifiedPayment(
       return { ok: false, reason: "university_not_found" };
     }
 
-    const revenueShare = computeRevenueShare(input.amountXof, universities[0].revenueShareBps);
-    if (!revenueShare.ok) return { ok: false, reason: "invalid_share" };
+    // Part de l'université sur le net quand il est connu (accord du 07/12) ; la plateforme garde
+    // le reste du montant payé et porte donc les frais : universityAmount + platformAmount = amount.
+    const share = computeRevenueShare(netAmount ?? input.amountXof, universities[0].revenueShareBps);
+    if (!share.ok) return { ok: false, reason: "invalid_share" };
+    const revenueShare = {
+      universityAmount: share.universityAmount,
+      platformAmount: input.amountXof - share.universityAmount,
+    };
 
     const subscriptionExpiresAt = users[0].subscriptionExpiresAt;
     const trialEndsAt = users[0].trialEndsAt;
@@ -165,6 +178,8 @@ export async function recordVerifiedPayment(
         shareBps: universities[0].revenueShareBps,
         universityAmount: revenueShare.universityAmount,
         platformAmount: revenueShare.platformAmount,
+        feeAmount: netAmount === null ? null : input.amountXof - netAmount,
+        netAmount,
       })
       .onConflictDoNothing({ target: schema.subscriptions.transactionId })
       .returning({ id: schema.subscriptions.id });

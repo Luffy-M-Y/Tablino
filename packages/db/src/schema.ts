@@ -848,9 +848,35 @@ export const subscriptions = pgTable("subscriptions", {
   shareBps: integer("share_bps"),
   universityAmount: integer("university_amount"),
   platformAmount: integer("platform_amount"),
+  // Frais de l'agrégateur et net reçu (accord du 07/12) ; null pour les paiements d'avant.
+  feeAmount: integer("fee_amount"),
+  netAmount: integer("net_amount"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => [
   index("subscriptions_user_idx").on(t.userId),
   index("subscriptions_university_idx").on(t.universityId),
   check("subscriptions_split_check", sql.raw("(plan IS NULL AND university_id IS NULL AND share_bps IS NULL AND university_amount IS NULL AND platform_amount IS NULL) OR (plan IS NOT NULL AND university_id IS NOT NULL AND share_bps IS NOT NULL AND university_amount IS NOT NULL AND platform_amount IS NOT NULL AND share_bps >= 0 AND share_bps <= 10000 AND university_amount >= 0 AND platform_amount >= 0 AND university_amount + platform_amount = amount)")),
+  check("subscriptions_fee_net_check", sql`(${t.feeAmount} is null and ${t.netAmount} is null) or (${t.feeAmount} >= 0 and ${t.netAmount} > 0 and ${t.feeAmount} + ${t.netAmount} = ${t.amount})`),
+]).enableRLS();
+
+// Paiements en cours chez l'agrégateur (accord du 07/12) : relie une session de paiement à
+// l'étudiant, car le webhook SasPay ne nomme ni l'étudiant ni la session.
+export const paymentCheckouts = pgTable("payment_checkouts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  provider: varchar("provider", { length: 20 }).notNull(),
+  sessionId: varchar("session_id", { length: 64 }).notNull(),
+  userId: uuid("user_id")
+    .references(() => users.id, { onDelete: "cascade" })
+    .notNull(),
+  universityId: uuid("university_id")
+    .references(() => universities.id, { onDelete: "cascade" })
+    .notNull(),
+  amountXof: integer("amount_xof").notNull(),
+  transactionId: varchar("transaction_id", { length: 64 }),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  check("payment_checkouts_amount_check", sql`${t.amountXof} > 0`),
+  uniqueIndex("payment_checkouts_session_uq").on(t.provider, t.sessionId),
+  index("payment_checkouts_open_idx").on(t.provider, t.createdAt).where(sql`${t.completedAt} is null`),
 ]).enableRLS();

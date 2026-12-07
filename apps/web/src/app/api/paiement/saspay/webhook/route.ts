@@ -1,16 +1,14 @@
-import { PLAN_CONFIG, recordVerifiedPayment, type Plan } from "@tablino/db";
+import { markPaymentCheckoutCompleted, PLAN_CONFIG, recordVerifiedPayment, type Plan } from "@tablino/db";
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
-import { fetchGeniusPayPayment } from "@/lib/geniuspay";
+import { confirmSasPayCheckout, findSasPayCheckoutForTransaction } from "@/lib/saspay";
 import {
-  decidePaymentConfirmation,
-  resolveGeniusPayEnvironmentPolicy,
-  GENIUSPAY_PROVIDER,
   parseWebhookEvent,
   readLimitedText,
+  SASPAY_PROVIDER,
   verifyWebhookSignature,
   WEBHOOK_MAX_BYTES,
-} from "@/lib/geniuspay-payment.mjs";
+} from "@/lib/saspay-payment.mjs";
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
 const PLAN: Plan = "premium_pro";
@@ -20,13 +18,14 @@ function reply(status: number, body: Record<string, unknown>) {
 }
 
 function log(code: string, extra: Record<string, unknown> = {}) {
-  console.warn(JSON.stringify({ code, provider: GENIUSPAY_PROVIDER, ...extra }));
+  console.warn(JSON.stringify({ code, provider: SASPAY_PROVIDER, ...extra }));
 }
 
-// Webhook GeniusPay (serveur à serveur) : signature et fenêtre de 5 minutes obligatoires,
-// puis le paiement est relu chez GeniusPay ; le contenu du message n'est jamais cru.
+// Webhook SasPay (serveur à serveur) : signature et fenêtre de 5 minutes obligatoires.
+// Le message ne nomme pas l'étudiant : la session ouverte est retrouvée, puis la session et le
+// paiement sont relus chez SasPay ; le contenu du message n'est jamais cru.
 export async function POST(request: NextRequest) {
-  const secret = process.env.GENIUSPAY_WEBHOOK_SECRET?.trim();
+  const secret = process.env.SASPAY_WEBHOOK_SECRET?.trim();
   if (!secret) {
     log("payment_webhook_missing_secret");
     return reply(503, { error: "unavailable" });
@@ -52,52 +51,66 @@ export async function POST(request: NextRequest) {
     return reply(400, { error: verified.reason });
   }
 
-  const { event, reference } = parseWebhookEvent(verified.payload);
+  const { event, transactionId } = parseWebhookEvent(verified.payload);
   // Seul le paiement réussi est traité ; les autres événements (test compris) sont seulement acquittés.
-  if (event !== "payment.success") return reply(200, { received: true });
-  if (reference === null) {
+  if (event !== "transaction.success") return reply(200, { received: true });
+  if (transactionId === null) {
     log("payment_webhook_refused", { reason: "invalid_reference" });
     return reply(400, { error: "invalid_reference" });
   }
 
-  const fetched = await fetchGeniusPayPayment(reference);
-  // GeniusPay injoignable : 503 pour que GeniusPay renvoie le webhook plus tard.
-  if (!fetched.ok) return reply(503, { error: "unavailable" });
-
-  const { payment } = fetched;
-  if (payment.userId === null || payment.universityId === null) {
-    log("payment_webhook_ignored", { reason: "missing_metadata" });
+  let found;
+  try {
+    found = await findSasPayCheckoutForTransaction(transactionId, new Date());
+  } catch {
+    return reply(503, { error: "unavailable" });
+  }
+  if (!found.found) {
+    // Une relecture a échoué : 503 pour que SasPay renvoie le webhook plus tard.
+    if (found.unreachable) return reply(503, { error: "unavailable" });
+    log("payment_webhook_ignored", { reason: "checkout_not_found" });
     return reply(200, { received: true });
   }
-  const environmentPolicy = resolveGeniusPayEnvironmentPolicy(process.env);
-  if (environmentPolicy.sandboxInProduction) {
-    console.warn(JSON.stringify({ code: "geniuspay_sandbox_accepted_in_production", provider: GENIUSPAY_PROVIDER }));
-  }
-  const decision = decidePaymentConfirmation({
-    payment,
-    reference,
-    userId: payment.userId,
-    universityId: payment.universityId,
-    expectedAmount: PLAN_CONFIG[PLAN].priceXof,
-    requireLive: environmentPolicy.requireLive,
+
+  const { checkout } = found;
+  const decision = await confirmSasPayCheckout({
+    sessionId: checkout.sessionId,
+    expected: {
+      userId: checkout.userId,
+      universityId: checkout.universityId,
+      plan: PLAN,
+      amount: PLAN_CONFIG[PLAN].priceXof,
+    },
+    knownStatus: found.status,
   });
   if (!decision.ok) {
-    if (decision.reason === "pending") return reply(503, { error: "pending" });
+    if (decision.reason === "unreachable" || decision.reason === "pending") return reply(503, { error: "unavailable" });
     log("payment_webhook_ignored", { reason: decision.reason });
     return reply(200, { received: true });
   }
 
   const recorded = await recordVerifiedPayment({
-    universityId: payment.universityId,
-    userId: payment.userId,
+    universityId: checkout.universityId,
+    userId: checkout.userId,
     plan: decision.plan,
-    provider: GENIUSPAY_PROVIDER,
-    transactionId: reference,
+    provider: SASPAY_PROVIDER,
+    transactionId: decision.transactionId,
     amountXof: decision.amount,
+    netAmountXof: decision.netAmount,
   });
   if (!recorded.ok) {
     log("payment_webhook_record_refused", { reason: recorded.reason });
     return reply(200, { received: true });
+  }
+  try {
+    await markPaymentCheckoutCompleted({
+      provider: SASPAY_PROVIDER,
+      sessionId: checkout.sessionId,
+      transactionId: decision.transactionId,
+      now: new Date(),
+    });
+  } catch {
+    log("payment_checkout_mark_failed");
   }
 
   revalidatePath("/", "layout");

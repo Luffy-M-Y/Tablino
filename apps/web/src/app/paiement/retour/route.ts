@@ -1,14 +1,9 @@
-import { PLAN_CONFIG, recordVerifiedPayment, type Plan } from "@tablino/db";
+import { markPaymentCheckoutCompleted, PLAN_CONFIG, recordVerifiedPayment, type Plan } from "@tablino/db";
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { getStudentSessionUser } from "@/lib/authorization";
-import { fetchGeniusPayPayment } from "@/lib/geniuspay";
-import {
-  decidePaymentConfirmation,
-  resolveGeniusPayEnvironmentPolicy,
-  GENIUSPAY_PROVIDER,
-  verifyPaymentReferenceToken,
-} from "@/lib/geniuspay-payment.mjs";
+import { confirmSasPayCheckout } from "@/lib/saspay";
+import { SASPAY_PROVIDER, verifyPaymentReferenceToken } from "@/lib/saspay-payment.mjs";
 import { getPaymentCookieConfig, getPaymentCookieSecret } from "../payment-cookie";
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
@@ -30,40 +25,29 @@ function finish(outcome: Outcome, clearCookie: boolean) {
   return redirectTo("/choisir-acces?paiement=" + outcome, clearCookie);
 }
 
-// Retour de GeniusPay (succès ou échec) : le paiement est relu chez GeniusPay avant tout enregistrement.
+// Retour de SasPay après paiement : la session et le paiement sont relus chez SasPay avant tout enregistrement.
 export async function GET(request: NextRequest) {
   const user = await getStudentSessionUser();
   if (user === null) return redirectTo("/connexion", false);
   if (user.universityId === null) return finish("erreur", true);
 
   const cookie = getPaymentCookieConfig();
-  const reference = verifyPaymentReferenceToken(request.cookies.get(cookie.name)?.value, {
+  const sessionId = verifyPaymentReferenceToken(request.cookies.get(cookie.name)?.value, {
     userId: user.id,
     now: new Date(),
     secret: getPaymentCookieSecret(),
   });
-  if (reference === null) return finish("introuvable", true);
+  if (sessionId === null) return finish("introuvable", true);
 
-  const fetched = await fetchGeniusPayPayment(reference);
-  // GeniusPay injoignable : le cookie reste, l'étudiant peut vérifier de nouveau.
-  if (!fetched.ok) return finish("attente", false);
-
-  const environmentPolicy = resolveGeniusPayEnvironmentPolicy(process.env);
-  if (environmentPolicy.sandboxInProduction) {
-    console.warn(JSON.stringify({ code: "geniuspay_sandbox_accepted_in_production", provider: GENIUSPAY_PROVIDER }));
-  }
-  const decision = decidePaymentConfirmation({
-    payment: fetched.payment,
-    reference,
-    userId: user.id,
-    universityId: user.universityId,
-    expectedAmount: PLAN_CONFIG[PLAN].priceXof,
-    requireLive: environmentPolicy.requireLive,
+  const decision = await confirmSasPayCheckout({
+    sessionId,
+    expected: { userId: user.id, universityId: user.universityId, plan: PLAN, amount: PLAN_CONFIG[PLAN].priceXof },
   });
   if (!decision.ok) {
-    if (decision.reason === "pending") return finish("attente", false);
+    // SasPay injoignable ou paiement en cours : le cookie reste, l'étudiant peut vérifier de nouveau.
+    if (decision.reason === "unreachable" || decision.reason === "pending") return finish("attente", false);
     if (decision.reason === "failed") return finish("echec", true);
-    console.warn(JSON.stringify({ code: "payment_confirmation_refused", provider: GENIUSPAY_PROVIDER, reason: decision.reason }));
+    console.warn(JSON.stringify({ code: "payment_confirmation_refused", provider: SASPAY_PROVIDER, reason: decision.reason }));
     return finish("erreur", true);
   }
 
@@ -71,15 +55,26 @@ export async function GET(request: NextRequest) {
     universityId: user.universityId,
     userId: user.id,
     plan: decision.plan,
-    provider: GENIUSPAY_PROVIDER,
-    transactionId: reference,
+    provider: SASPAY_PROVIDER,
+    transactionId: decision.transactionId,
     amountXof: decision.amount,
+    netAmountXof: decision.netAmount,
   });
   if (!recorded.ok) {
-    console.warn(JSON.stringify({ code: "payment_record_refused", provider: GENIUSPAY_PROVIDER, reason: recorded.reason }));
+    console.warn(JSON.stringify({ code: "payment_record_refused", provider: SASPAY_PROVIDER, reason: recorded.reason }));
     return finish("erreur", true);
   }
+  await markCompleted(sessionId, decision.transactionId);
 
   revalidatePath("/", "layout");
   return finish("ok", true);
+}
+
+/** Session terminée : le webhook ne la relit plus. Un échec ne remet pas en cause le paiement. */
+async function markCompleted(sessionId: string, transactionId: string) {
+  try {
+    await markPaymentCheckoutCompleted({ provider: SASPAY_PROVIDER, sessionId, transactionId, now: new Date() });
+  } catch {
+    console.warn(JSON.stringify({ code: "payment_checkout_mark_failed", provider: SASPAY_PROVIDER }));
+  }
 }
