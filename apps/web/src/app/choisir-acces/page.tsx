@@ -211,8 +211,19 @@ export default async function ChoisirAccesPage({
           labelledBy="pro-offer-title"
         >
           {status.kind === "pro" ? (
-            <div role="status" className={statusBoxClass}>
-              Offre active jusqu&rsquo;au {formatAccessDate(status.endsAt)}.
+            <div className="space-y-3">
+              <div role="status" className={statusBoxClass}>
+                Offre active jusqu&rsquo;au {formatAccessDate(status.endsAt)}.
+              </div>
+              {/* Paiement en avance : la nouvelle période commence à la fin de l'actuelle. */}
+              <form method="post" action="/paiement/pro">
+                <button type="submit" className={primaryButtonClass}>
+                  Prolonger de 30 jours
+                </button>
+              </form>
+              <p className={`text-center text-xs ${mutedClass}`}>
+                Les 30 jours s&rsquo;ajoutent apr&egrave;s le {formatAccessDate(status.endsAt)}.
+              </p>
             </div>
           ) : (
             <form method="post" action="/paiement/pro">
