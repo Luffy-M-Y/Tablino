@@ -253,6 +253,13 @@
       "when": 1796638713839,
       "tag": "0035_shocking_aaron_stack",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796642228383,
+      "tag": "0036_whole_liz_osborn",
+      "breakpoints": true
     }
   ]
 }

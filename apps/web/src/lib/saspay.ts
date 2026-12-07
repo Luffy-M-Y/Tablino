@@ -104,7 +104,7 @@ async function fetchStatus(sessionId: string): Promise<SasPaySessionStatus | nul
 }
 
 export type SasPayCheckoutConfirmation =
-  | { ok: true; transactionId: string; amount: number; plan: string }
+  | { ok: true; transactionId: string; amount: number; plan: string; netAmount: number | null }
   | { ok: false; reason: SasPayConfirmationFailure | "unreachable" };
 
 /**

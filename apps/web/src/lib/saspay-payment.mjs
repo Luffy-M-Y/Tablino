@@ -239,7 +239,21 @@ export function decideSasPayConfirmation({ sessionId, session, status, payment, 
     return { ok: false, reason: "amount_mismatch" };
   }
   if (payment.feeChargeMode !== "DEDUCTED") return { ok: false, reason: "client_fee" };
-  return { ok: true, transactionId: payment.id, amount: expected.amount, plan: expected.plan };
+  return {
+    ok: true,
+    transactionId: payment.id,
+    amount: expected.amount,
+    plan: expected.plan,
+    netAmount: resolveNetAmount(payment.netAmount, expected.amount),
+  };
+}
+
+/**
+ * Net reçu par MyTablino (accord du 07/12 : part de l'université sur le net). Entier entre 1 et le
+ * montant payé ; sinon null, et la part reste calculée sur le brut (le paiement n'est jamais perdu).
+ */
+export function resolveNetAmount(netAmount, amount) {
+  return Number.isSafeInteger(netAmount) && netAmount > 0 && netAmount <= amount ? netAmount : null;
 }
 
 /** Fenêtre d'un webhook SasPay : 5 minutes avant ou après l'heure du serveur. */

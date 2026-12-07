@@ -17,6 +17,7 @@ import {
   parsePaymentVerification,
   parseWebhookEvent,
   readLimitedText,
+  resolveNetAmount,
   resolveSasPayConfig,
   SASPAY_API_BASES,
   verifyPaymentReferenceToken,
@@ -182,8 +183,15 @@ test("lecture : session, état et paiement relus", () => {
 
 test("confirmation : 999 F débités en mode DEDUCTED (frais retirés du net), même étudiant", () => {
   assert.deepEqual(decideSasPayConfirmation({ sessionId, session, status, payment, expected }), {
-    ok: true, transactionId, amount: 999, plan: "premium_pro",
+    ok: true, transactionId, amount: 999, plan: "premium_pro", netAmount: 946,
   });
+});
+
+test("net : entier entre 1 et le montant payé, sinon null (part sur le brut)", () => {
+  assert.equal(resolveNetAmount(946, 999), 946);
+  assert.equal(resolveNetAmount(999, 999), 999);
+  for (const value of [0, -1, 1000, 949.05, Number.NaN]) assert.equal(resolveNetAmount(value, 999), null, String(value));
+  assert.equal(decideSasPayConfirmation({ sessionId, session, status, payment: { ...payment, netAmount: Number.NaN }, expected }).netAmount, null);
 });
 
 test("confirmation : en attente, échec ou annulation", () => {

@@ -58,6 +58,7 @@ export async function GET(request: NextRequest) {
     provider: SASPAY_PROVIDER,
     transactionId: decision.transactionId,
     amountXof: decision.amount,
+    netAmountXof: decision.netAmount,
   });
   if (!recorded.ok) {
     console.warn(JSON.stringify({ code: "payment_record_refused", provider: SASPAY_PROVIDER, reason: recorded.reason }));

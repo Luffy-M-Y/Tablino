@@ -42,7 +42,7 @@ export type SasPayConfirmationFailure =
   | "client_fee";
 
 export type SasPayConfirmation =
-  | { ok: true; transactionId: string; amount: number; plan: string }
+  | { ok: true; transactionId: string; amount: number; plan: string; netAmount: number | null }
   | { ok: false; reason: SasPayConfirmationFailure };
 
 export function isSasPayId(value: unknown): value is string;
@@ -85,6 +85,7 @@ export function decideSasPayConfirmation(input: {
   payment: SasPayPayment | null;
   expected: { userId: string; universityId: string; plan: string; amount: number };
 }): SasPayConfirmation;
+export function resolveNetAmount(netAmount: number, amount: number): number | null;
 export const WEBHOOK_TOLERANCE_SECONDS: number;
 export const WEBHOOK_MAX_BYTES: number;
 export function readLimitedText(stream: ReadableStream<Uint8Array> | null, maxBytes: number): Promise<string | null>;

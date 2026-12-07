@@ -96,6 +96,7 @@ export async function POST(request: NextRequest) {
     provider: SASPAY_PROVIDER,
     transactionId: decision.transactionId,
     amountXof: decision.amount,
+    netAmountXof: decision.netAmount,
   });
   if (!recorded.ok) {
     log("payment_webhook_record_refused", { reason: recorded.reason });
