@@ -41,7 +41,7 @@ export default async function ConfidentialitePage() {
         </ul>
         <p>Pour tous :</p>
         <ul>
-          <li>paiements : référence de la transaction, montant et date (le numéro de paiement mobile est saisi chez GeniusPay, pas chez nous) ;</li>
+          <li>paiements : référence de la transaction, montant et date (le numéro de paiement mobile est saisi chez SasPay, pas chez nous) ;</li>
           <li>données techniques : adresse IP et journaux de sécurité, pour limiter les abus et vérifier que vous n’êtes pas un robot.</li>
         </ul>
         <p>
@@ -71,7 +71,7 @@ export default async function ConfidentialitePage() {
           <li>Cloudflare : stockage des fichiers, réseau et vérification anti-robot (Turnstile) ;</li>
           <li>Brevo : envoi des e-mails du service ;</li>
           <li>Google : seulement si vous choisissez la connexion Google ;</li>
-          <li>GeniusPay : paiement de l’offre Pro ;</li>
+          <li>SasPay : paiement de l’offre Pro (nous lui transmettons votre nom et votre adresse e-mail) ;</li>
           <li>l’hébergeur du serveur : <LegalValue value={LEGAL_PUBLISHER.hostName} />.</li>
         </ul>
         <p>Ces prestataires traitent les données pour notre compte, selon nos instructions (art. 11).</p>

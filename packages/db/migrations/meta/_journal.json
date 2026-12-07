@@ -246,6 +246,13 @@
       "when": 1796475264381,
       "tag": "0034_wooden_chamber",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796638713839,
+      "tag": "0035_shocking_aaron_stack",
+      "breakpoints": true
     }
   ]
 }

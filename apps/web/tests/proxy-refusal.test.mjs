@@ -19,9 +19,10 @@ test("decideProxyRefusal keeps valid university, root and central hosts", () => 
   assert.equal(decideProxyRefusal({ ...base, host: "auth.tablino.bf", pathname: "/api/auth/callback/google" }), null);
 });
 
-test("decideProxyRefusal never refuses the GeniusPay webhook by host", () => {
-  assert.equal(decideProxyRefusal({ ...base, host: "1.2.3.4", pathname: "/api/paiement/geniuspay/webhook" }), null);
-  assert.equal(decideProxyRefusal({ ...base, host: "1.2.3.4", pathname: "/api/paiement/geniuspay/webhook/x" }), 404);
+test("decideProxyRefusal never refuses the SasPay webhook by host", () => {
+  assert.equal(decideProxyRefusal({ ...base, host: "1.2.3.4", pathname: "/api/paiement/saspay/webhook" }), null);
+  assert.equal(decideProxyRefusal({ ...base, host: "1.2.3.4", pathname: "/api/paiement/saspay/webhook/x" }), 404);
+  assert.equal(decideProxyRefusal({ ...base, host: "1.2.3.4", pathname: "/api/paiement/geniuspay/webhook" }), 404);
 });
 
 test("decideProxyRefusal does not refuse by host without a root domain", () => {

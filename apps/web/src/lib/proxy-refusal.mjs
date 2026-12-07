@@ -1,8 +1,8 @@
 import { isAuthCentralHost } from "./auth-central-host.mjs";
 import { inspectUniversityHost } from "./university-host.mjs";
 
-/** Route serveur à serveur, indépendante de l'hôte (webhook GeniusPay). */
-const HOST_INDEPENDENT_PATHS = new Set(["/api/paiement/geniuspay/webhook"]);
+/** Route serveur à serveur, indépendante de l'hôte (webhook SasPay). */
+const HOST_INDEPENDENT_PATHS = new Set(["/api/paiement/saspay/webhook"]);
 
 /**
  * Refus du proxy, sans base de données : 404 pour un hôte mal formé
