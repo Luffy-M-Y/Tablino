@@ -154,7 +154,7 @@ const session = {
 };
 const status = { id: sessionId, status: "PAID", transactionId };
 const payment = {
-  id: transactionId, status: "SUCCESS", requestedAmount: 999, debitedAmount: 999, clientFee: 0, netAmount: 949, currency: "XOF",
+  id: transactionId, status: "SUCCESS", requestedAmount: 999, debitedAmount: 999, feeChargeMode: "DEDUCTED", clientFee: 53, netAmount: 946, currency: "XOF",
 };
 const expected = { userId, universityId, plan: "premium_pro", amount: 999 };
 
@@ -171,16 +171,16 @@ test("lecture : session, état et paiement relus", () => {
     success: true,
     data: {
       id: transactionId, status: "SUCCESS", requested_amount: "999.00", debited_amount: "999.00",
-      client_fee: "0.00", net_amount: "949.05", currency: "XOF",
+      fee_charge_mode: "DEDUCTED", client_fee: "53.00", net_amount: "946.00", currency: "XOF",
     },
-  }), { ok: true, payment: { ...payment, netAmount: 949.05 } });
+  }), { ok: true, payment });
   for (const parse of [parseCheckoutSession, parseCheckoutStatus, parsePaymentVerification]) {
     assert.deepEqual(parse({ success: true, data: { id: "bad", status: "PAID" } }), { ok: false });
     assert.deepEqual(parse({ success: false, error: {} }), { ok: false });
   }
 });
 
-test("confirmation : paiement réussi de 999 F sans frais client, même étudiant", () => {
+test("confirmation : 999 F débités en mode DEDUCTED (frais retirés du net), même étudiant", () => {
   assert.deepEqual(decideSasPayConfirmation({ sessionId, session, status, payment, expected }), {
     ok: true, transactionId, amount: 999, plan: "premium_pro",
   });
@@ -220,8 +220,10 @@ test("confirmation : refuse toute différence (session, étudiant, offre, devise
     [{ payment: { ...payment, requestedAmount: 200 } }, "amount_mismatch"],
     [{ payment: { ...payment, debitedAmount: 1049 } }, "amount_mismatch"],
     [{ payment: { ...payment, debitedAmount: Number.NaN } }, "amount_mismatch"],
-    [{ payment: { ...payment, clientFee: 50 } }, "client_fee"],
-    [{ payment: { ...payment, clientFee: Number.NaN } }, "client_fee"],
+    [{ payment: { ...payment, feeChargeMode: "ADD_ON" } }, "client_fee"],
+    [{ payment: { ...payment, feeChargeMode: null } }, "client_fee"],
+    [{ payment: { ...payment, feeChargeMode: "deducted" } }, "client_fee"],
+    [{ payment: { ...payment, debitedAmount: 1052, feeChargeMode: "ADD_ON" } }, "amount_mismatch"],
   ];
   for (const [override, reason] of cases) {
     assert.deepEqual(decideSasPayConfirmation({ sessionId, session, status, payment, expected, ...override }), { ok: false, reason }, JSON.stringify(override));

@@ -25,6 +25,7 @@ export type SasPayPayment = {
   status: string;
   requestedAmount: number;
   debitedAmount: number;
+  feeChargeMode: string | null;
   clientFee: number;
   netAmount: number;
   currency: string | null;

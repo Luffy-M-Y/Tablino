@@ -199,6 +199,7 @@ export function parsePaymentVerification(body) {
       status: data.status,
       requestedAmount: parseAmount(data.requested_amount),
       debitedAmount: parseAmount(data.debited_amount),
+      feeChargeMode: typeof data.fee_charge_mode === "string" ? data.fee_charge_mode : null,
       clientFee: parseAmount(data.client_fee),
       netAmount: parseAmount(data.net_amount),
       currency: typeof data.currency === "string" ? data.currency : null,
@@ -209,7 +210,9 @@ export function parsePaymentVerification(body) {
 /**
  * Décision sur une session et son paiement relus chez SasPay (seule source de vérité).
  * Validé seulement si : même session, payée, transaction réussie, XOF, 999 F demandés et
- * débités, 0 F de frais client, même étudiant, même université et même offre.
+ * débités, frais déduits de la part de MyTablino (DEDUCTED), même étudiant, université et offre.
+ * Mesuré le 07/12 en bac à sable : en mode DEDUCTED, client_fee porte les frais retirés du net
+ * (53 F pour 999 F débités) ; seuls le mode et le montant débité disent ce que l'étudiant paie.
  */
 export function decideSasPayConfirmation({ sessionId, session, status, payment, expected }) {
   if (!isRecord(status) || status.id !== sessionId) return { ok: false, reason: "reference_mismatch" };
@@ -235,7 +238,7 @@ export function decideSasPayConfirmation({ sessionId, session, status, payment, 
   ) {
     return { ok: false, reason: "amount_mismatch" };
   }
-  if (payment.clientFee !== 0) return { ok: false, reason: "client_fee" };
+  if (payment.feeChargeMode !== "DEDUCTED") return { ok: false, reason: "client_fee" };
   return { ok: true, transactionId: payment.id, amount: expected.amount, plan: expected.plan };
 }
 
