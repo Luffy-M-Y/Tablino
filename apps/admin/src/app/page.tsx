@@ -10,7 +10,7 @@ import {
   getUniversityPayoutSummary,
 } from "@/lib/dashboard-queries";
 import { formatAmount } from "@/lib/format-amount.mjs";
-import { requireAdminAccess, requireRoleOnHost } from "@/lib/authorization";
+import { requireAdminAccess, requireAdminPermission } from "@/lib/authorization";
 import { getAvatarInitial, getRoleLabel } from "@/lib/admin-profile.mjs";
 import Link from "next/link";
 import {
@@ -83,7 +83,8 @@ export default async function HomePage() {
     getCurrentUniversityId,
   }));
   if (session?.user?.role === "super_admin_lector") {
-    const authorizedLector = await requireRoleOnHost(["super_admin_lector"]);
+    // Garde qui convertit le refus en 403 ou en connexion (audit du 09/12, F5 : 500 sinon).
+    const authorizedLector = await requireAdminPermission("lectorDashboard");
     const { statusTotals, universities, totalStudents, totalPaid } =
       await getSuperAdminLectorDashboard();
     const name = session.user.name ?? null;
