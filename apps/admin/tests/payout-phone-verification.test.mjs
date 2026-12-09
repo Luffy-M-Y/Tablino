@@ -9,6 +9,7 @@ import {
   hashPayoutPhone,
   hashPayoutPhoneCode,
   parsePayoutPhoneDecisionNotice,
+  readLimitedText,
   readWhatsappSubscriptionChallenge,
   verifyWhatsappSignature,
 } from "../src/lib/payout-phone-verification.mjs";
@@ -133,4 +134,35 @@ test("parsePayoutPhoneDecisionNotice : messages connus seulement", () => {
   for (const bad of [{ numero: "toString" }, { numero: "x" }, {}, undefined]) {
     assert.equal(parsePayoutPhoneDecisionNotice(bad), null);
   }
+});
+
+// Audit du 09/12, F2 : le webhook WhatsApp lit le corps en flux, coupé à la limite.
+function streamOf(chunks) {
+  return new ReadableStream({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(chunk);
+      controller.close();
+    },
+  });
+}
+
+test("readLimitedText : texte UTF-8 jusqu'à la limite, même coupé au milieu d'un caractère", async () => {
+  const bytes = Buffer.from("café", "utf8");
+  assert.equal(await readLimitedText(streamOf([bytes.subarray(0, 4), bytes.subarray(4)]), 5), "café");
+  assert.equal(await readLimitedText(streamOf([Buffer.from("abc")]), 3), "abc");
+  assert.equal(await readLimitedText(null, 10), "");
+  assert.equal(await readLimitedText(streamOf([]), 10), "");
+});
+
+test("readLimitedText : arrêt et null au-delà de la limite, flux sans fin compris", async () => {
+  let pulled = 0;
+  const endless = new ReadableStream({
+    pull(controller) {
+      pulled += 1;
+      controller.enqueue(Buffer.alloc(1024));
+    },
+  });
+  assert.equal(await readLimitedText(endless, 4096), null);
+  assert.ok(pulled <= 6, String(pulled));
+  assert.equal(await readLimitedText(streamOf([Buffer.from("abcd")]), 3), null);
 });

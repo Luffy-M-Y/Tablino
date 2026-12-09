@@ -3,6 +3,7 @@ import {
   extractWhatsappVerificationMessages,
   hashPayoutPhone,
   hashPayoutPhoneCode,
+  readLimitedText,
   readWhatsappSubscriptionChallenge,
   verifyWhatsappSignature,
 } from "@/lib/payout-phone-verification.mjs";
@@ -29,8 +30,9 @@ export async function POST(request: Request) {
   if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
     return new Response(null, { status: 413, headers: NO_STORE });
   }
-  const rawBody = await request.text();
-  if (Buffer.byteLength(rawBody, "utf8") > MAX_BODY_BYTES) {
+  // Lecture en flux coupée à 64 Ko, même sans Content-Length (envoi par morceaux).
+  const rawBody = await readLimitedText(request.body, MAX_BODY_BYTES);
+  if (rawBody === null) {
     return new Response(null, { status: 413, headers: NO_STORE });
   }
   if (!verifyWhatsappSignature(rawBody, request.headers.get("x-hub-signature-256"), appSecret)) {
