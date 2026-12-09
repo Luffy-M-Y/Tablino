@@ -130,6 +130,7 @@ export type { Plan, AccessState } from "./plans";
 export { startTrial, recordVerifiedPayment } from "./subscriptions";
 export {
   getStudentPaymentContact,
+  canCreatePaymentCheckout,
   listOpenPaymentCheckouts,
   markPaymentCheckoutCompleted,
   recordPaymentCheckout,

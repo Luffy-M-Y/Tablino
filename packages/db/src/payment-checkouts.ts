@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, isNull } from "drizzle-orm";
+import { and, count, desc, eq, gte, isNull } from "drizzle-orm";
 import type { db as sharedDb } from "./client";
 import * as schema from "./schema";
 
@@ -14,8 +14,14 @@ async function resolveDatabase(database?: CheckoutDatabase): Promise<CheckoutDat
 
 /** Une session reste « ouverte » pour le webhook pendant 24 heures. */
 export const PAYMENT_CHECKOUT_OPEN_HOURS = 24;
-/** Au plus 20 sessions relues par webhook (les plus récentes). */
-export const PAYMENT_CHECKOUT_SCAN_LIMIT = 20;
+/** Au plus 200 sessions relues par webhook (audit du 09/12, F1). */
+export const PAYMENT_CHECKOUT_SCAN_LIMIT = 200;
+/** Lignes lues en base avant le tri par étudiant. */
+export const PAYMENT_CHECKOUT_READ_LIMIT = 500;
+/** Au plus 3 sessions par étudiant parmi celles relues : un étudiant ne peut pas évincer les autres. */
+export const PAYMENT_CHECKOUT_PER_USER = 3;
+/** Au plus 5 sessions créées par étudiant et par heure (audit du 09/12, F1). */
+export const PAYMENT_CHECKOUT_HOURLY_LIMIT = 5;
 
 const PROVIDER_PATTERN = /^[a-z]{2,20}$/;
 // Lettres, chiffres, « - » et « _ » ; jamais de « . » (séparateur du jeton du cookie).
@@ -58,7 +64,33 @@ export async function recordPaymentCheckout(
   return { ok: true };
 }
 
-/** Sessions non terminées des dernières 24 heures, les plus récentes d'abord (20 au plus). */
+/**
+ * Vrai si l'étudiant peut créer une session de paiement : moins de 5 créées dans la dernière heure.
+ * null : entrée invalide (le lancement est alors refusé).
+ */
+export async function canCreatePaymentCheckout(
+  input: { provider: string; userId: string; now: Date },
+  database?: CheckoutDatabase,
+): Promise<boolean | null> {
+  if (!PROVIDER_PATTERN.test(input.provider) || !UUID_PATTERN.test(input.userId)) return null;
+  const since = new Date(input.now.getTime() - 60 * 60 * 1000);
+  const rows = await (await resolveDatabase(database))
+    .select({ total: count() })
+    .from(schema.paymentCheckouts)
+    .where(and(
+      eq(schema.paymentCheckouts.provider, input.provider),
+      eq(schema.paymentCheckouts.userId, input.userId),
+      gte(schema.paymentCheckouts.createdAt, since),
+    ))
+    .limit(1);
+  const total = Number(rows[0]?.total ?? 0);
+  return Number.isFinite(total) && total < PAYMENT_CHECKOUT_HOURLY_LIMIT;
+}
+
+/**
+ * Sessions non terminées des dernières 24 heures, les plus récentes d'abord : 3 au plus par
+ * étudiant, 200 au plus en tout. Un étudiant qui multiplie les sessions n'en garde que 3.
+ */
 export async function listOpenPaymentCheckouts(
   input: { provider: string; now: Date },
   database?: CheckoutDatabase,
@@ -80,8 +112,18 @@ export async function listOpenPaymentCheckouts(
       gte(schema.paymentCheckouts.createdAt, since),
     ))
     .orderBy(desc(schema.paymentCheckouts.createdAt))
-    .limit(PAYMENT_CHECKOUT_SCAN_LIMIT);
-  return rows.filter((row) => IDENTIFIER_PATTERN.test(row.sessionId));
+    .limit(PAYMENT_CHECKOUT_READ_LIMIT);
+  const perUser = new Map<string, number>();
+  const kept: PaymentCheckoutRow[] = [];
+  for (const row of rows) {
+    if (kept.length >= PAYMENT_CHECKOUT_SCAN_LIMIT) break;
+    if (!IDENTIFIER_PATTERN.test(row.sessionId)) continue;
+    const seen = perUser.get(row.userId) ?? 0;
+    if (seen >= PAYMENT_CHECKOUT_PER_USER) continue;
+    perUser.set(row.userId, seen + 1);
+    kept.push(row);
+  }
+  return kept;
 }
 
 /** Marque la session terminée après l'enregistrement du paiement (sans effet si elle est absente). */

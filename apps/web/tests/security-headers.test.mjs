@@ -52,7 +52,7 @@ test("production CSP allows only the expected sources", () => {
     ["frame-src", "https://challenges.cloudflare.com"],
     ["object-src", "'none'"],
     ["base-uri", "'self'"],
-    ["form-action", "'self' https://accounts.google.com https://pay.saspay.me https://sandbox-checkout.saspay.me"],
+    ["form-action", "'self' https://accounts.google.com https://checkout.saspay.me https://sandbox-checkout.saspay.me"],
     ["frame-ancestors", "'none'"],
   ]);
   assert.equal(byKey.get("Content-Security-Policy"), buildContentSecurityPolicy({ development: false }));
@@ -81,12 +81,12 @@ test("development CSP only adds unsafe-eval to scripts", () => {
 
 test("form-action adds the central sign-in host when configured", () => {
   const withHost = directives(buildContentSecurityPolicy({ development: false, centralHost: " Auth.Example.com:8443 " }));
-  assert.equal(withHost.get("form-action"), "'self' https://accounts.google.com https://pay.saspay.me https://sandbox-checkout.saspay.me auth.example.com:8443");
+  assert.equal(withHost.get("form-action"), "'self' https://accounts.google.com https://checkout.saspay.me https://sandbox-checkout.saspay.me auth.example.com:8443");
   const without = directives(buildContentSecurityPolicy({ development: false }));
-  assert.equal(without.get("form-action"), "'self' https://accounts.google.com https://pay.saspay.me https://sandbox-checkout.saspay.me");
+  assert.equal(without.get("form-action"), "'self' https://accounts.google.com https://checkout.saspay.me https://sandbox-checkout.saspay.me");
   assert.equal(directives(buildContentSecurityPolicy({ development: false, centralHost: "  " })).get("form-action"), without.get("form-action"));
   const headers = new Map(buildSecurityHeaders({ development: false, centralHost: "127.0.0.1:3001" }).map(({ key, value }) => [key, value]));
-  assert.equal(directives(headers.get("Content-Security-Policy")).get("form-action"), "'self' https://accounts.google.com https://pay.saspay.me https://sandbox-checkout.saspay.me 127.0.0.1:3001");
+  assert.equal(directives(headers.get("Content-Security-Policy")).get("form-action"), "'self' https://accounts.google.com https://checkout.saspay.me https://sandbox-checkout.saspay.me 127.0.0.1:3001");
 });
 
 test("refuses an invalid central host instead of writing a wrong policy", () => {

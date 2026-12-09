@@ -30,6 +30,7 @@ const PAYMENT_MESSAGES = {
   echec: { tone: "error", text: "Le paiement a échoué ou a été annulé." },
   introuvable: { tone: "error", text: "Aucun paiement en cours. Relancez le paiement." },
   indisponible: { tone: "error", text: "Paiement indisponible pour le moment. Réessayez plus tard." },
+  limite: { tone: "error", text: "Trop de paiements lancés. Réessayez dans une heure." },
   erreur: { tone: "error", text: "Paiement non validé. Si vous avez été débité, contactez le support." },
 } as const;
 

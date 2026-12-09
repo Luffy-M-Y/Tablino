@@ -56,6 +56,31 @@ export function buildWhatsappVerificationLink(businessNumber, code) {
 }
 
 /**
+ * Lit un corps en flux sans dépasser maxBytes : texte UTF-8, ou null dès que la limite
+ * est franchie (lecture arrêtée, même sans en-tête Content-Length ; audit du 09/12, F2).
+ * @param {ReadableStream<Uint8Array> | null | undefined} stream
+ * @param {number} maxBytes
+ * @returns {Promise<string | null>}
+ */
+export async function readLimitedText(stream, maxBytes) {
+  if (stream === null || stream === undefined) return "";
+  const reader = stream.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))).toString("utf8");
+}
+
+/**
  * Signature Meta « sha256=<hex> » du corps brut, comparée en temps constant.
  * @param {unknown} rawBody
  * @param {unknown} signatureHeader
