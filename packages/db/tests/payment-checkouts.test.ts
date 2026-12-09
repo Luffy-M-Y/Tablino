@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  canCreatePaymentCheckout,
   getStudentPaymentContact,
   listOpenPaymentCheckouts,
   markPaymentCheckoutCompleted,
+  PAYMENT_CHECKOUT_HOURLY_LIMIT,
+  PAYMENT_CHECKOUT_PER_USER,
+  PAYMENT_CHECKOUT_READ_LIMIT,
   PAYMENT_CHECKOUT_SCAN_LIMIT,
   recordPaymentCheckout,
 } from "../src/payment-checkouts";
@@ -94,13 +98,72 @@ test("recordPaymentCheckout : refuse toute entrée invalide sans écrire", async
   }
 });
 
-test("listOpenPaymentCheckouts : lit au plus 20 sessions et écarte un identifiant invalide", async () => {
+test("listOpenPaymentCheckouts : lit au plus 500 lignes et écarte un identifiant invalide", async () => {
   const good = { sessionId: SESSION, userId: USER, universityId: UNIVERSITY, amountXof: 999, createdAt: NOW };
   const memory = createMemoryDatabase({ selectedRows: [[good, { ...good, sessionId: "a.b" }]] });
   assert.deepEqual(await listOpenPaymentCheckouts({ provider: "saspay", now: NOW }, memory.database), [good]);
   assert.equal(memory.selects[0].table, schema.paymentCheckouts);
-  assert.equal(memory.selects[0].limit, PAYMENT_CHECKOUT_SCAN_LIMIT);
-  assert.equal(PAYMENT_CHECKOUT_SCAN_LIMIT, 20);
+  assert.equal(memory.selects[0].limit, PAYMENT_CHECKOUT_READ_LIMIT);
+  assert.equal(PAYMENT_CHECKOUT_READ_LIMIT, 500);
+  assert.equal(PAYMENT_CHECKOUT_SCAN_LIMIT, 200);
+  assert.equal(PAYMENT_CHECKOUT_PER_USER, 3);
+});
+
+// Audit du 09/12, F1 : un étudiant qui multiplie les sessions ne doit pas évincer celle d'un autre.
+test("listOpenPaymentCheckouts : 3 sessions au plus par étudiant, la session d'un autre reste", async () => {
+  const spammer = "55555555-5555-4555-8555-555555555555";
+  const spam = Array.from({ length: 30 }, (_, index) => ({
+    sessionId: "spam-session-" + index,
+    userId: spammer,
+    universityId: UNIVERSITY,
+    amountXof: 999,
+    createdAt: new Date(NOW.getTime() - index * 1000),
+  }));
+  const victim = { sessionId: SESSION, userId: USER, universityId: UNIVERSITY, amountXof: 999, createdAt: new Date(NOW.getTime() - 3_600_000) };
+  const memory = createMemoryDatabase({ selectedRows: [[...spam, victim]] });
+  const rows = await listOpenPaymentCheckouts({ provider: "saspay", now: NOW }, memory.database);
+  assert.deepEqual(rows.map((row) => row.sessionId), ["spam-session-0", "spam-session-1", "spam-session-2", SESSION]);
+});
+
+test("listOpenPaymentCheckouts : 200 sessions au plus en tout", async () => {
+  const rows = Array.from({ length: 450 }, (_, index) => ({
+    sessionId: "session-" + index,
+    userId: "00000000-0000-4000-8000-" + String(index).padStart(12, "0"),
+    universityId: UNIVERSITY,
+    amountXof: 999,
+    createdAt: NOW,
+  }));
+  const memory = createMemoryDatabase({ selectedRows: [rows] });
+  const kept = await listOpenPaymentCheckouts({ provider: "saspay", now: NOW }, memory.database);
+  assert.equal(kept.length, 200);
+  assert.equal(kept[199].sessionId, "session-199");
+});
+
+test("canCreatePaymentCheckout : vrai sous 5 sessions dans l'heure, faux à 5 et au-delà", async () => {
+  assert.equal(PAYMENT_CHECKOUT_HOURLY_LIMIT, 5);
+  for (const [total, expected] of [[0, true], [4, true], [5, false], [12, false]] as const) {
+    const memory = createMemoryDatabase({ selectedRows: [[{ total }]] });
+    assert.equal(await canCreatePaymentCheckout({ provider: "saspay", userId: USER, now: NOW }, memory.database), expected);
+    assert.equal(memory.selects[0].table, schema.paymentCheckouts);
+  }
+});
+
+test("canCreatePaymentCheckout : compte rendu en texte par PostgreSQL, et compte illisible refusé", async () => {
+  const text = createMemoryDatabase({ selectedRows: [[{ total: "5" }]] });
+  assert.equal(await canCreatePaymentCheckout({ provider: "saspay", userId: USER, now: NOW }, text.database), false);
+  const unreadable = createMemoryDatabase({ selectedRows: [[{ total: "abc" }]] });
+  assert.equal(await canCreatePaymentCheckout({ provider: "saspay", userId: USER, now: NOW }, unreadable.database), false);
+});
+
+test("canCreatePaymentCheckout : entrée invalide, null sans lecture", async () => {
+  for (const value of [
+    { provider: "SAS PAY", userId: USER, now: NOW },
+    { provider: "saspay", userId: "user-1", now: NOW },
+  ]) {
+    const memory = createMemoryDatabase();
+    assert.equal(await canCreatePaymentCheckout(value, memory.database), null);
+    assert.equal(memory.selects.length, 0);
+  }
 });
 
 test("listOpenPaymentCheckouts : fournisseur invalide, aucune lecture", async () => {

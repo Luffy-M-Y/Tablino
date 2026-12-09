@@ -15,6 +15,7 @@ import {
   type SasPayConfirmationFailure,
   type SasPaySessionStatus,
 } from "@/lib/saspay-payment.mjs";
+import { findFirstInBatches } from "@/lib/saspay-webhook-scan.mjs";
 
 // Délai maximal d'un appel à SasPay : au-delà, refus au lieu d'une attente sans fin.
 const SASPAY_TIMEOUT_MS = 15_000;
@@ -151,9 +152,9 @@ export async function confirmSasPayCheckout(input: {
 }
 
 /**
- * Webhook : retrouve la session ouverte (24 h, 20 au plus) dont la transaction est celle reçue,
- * en relisant l'état de chaque session chez SasPay. « unreachable » si une relecture échoue
- * sans qu'aucune session ne corresponde.
+ * Webhook : retrouve la session ouverte (24 h, 3 par étudiant, 200 au plus) dont la transaction
+ * est celle reçue, en relisant l'état des sessions chez SasPay par paquets de 10 ; arrêt à la
+ * première qui correspond. « unreachable » si une relecture échoue sans qu'aucune ne corresponde.
  */
 export async function findSasPayCheckoutForTransaction(
   transactionId: string,
@@ -163,13 +164,12 @@ export async function findSasPayCheckoutForTransaction(
   | { found: false; unreachable: boolean }
 > {
   const checkouts = await listOpenPaymentCheckouts({ provider: SASPAY_PROVIDER, now });
-  const statuses = await Promise.all(checkouts.map((checkout) => fetchStatus(checkout.sessionId)));
   const wanted = transactionId.toLowerCase();
-  for (let index = 0; index < checkouts.length; index += 1) {
-    const status = statuses[index];
-    if (status !== null && status.transactionId !== null && status.transactionId.toLowerCase() === wanted) {
-      return { found: true, checkout: checkouts[index], status };
-    }
-  }
-  return { found: false, unreachable: statuses.some((status) => status === null) };
+  const search = await findFirstInBatches(
+    checkouts,
+    (checkout) => fetchStatus(checkout.sessionId),
+    (status) => status.transactionId !== null && status.transactionId.toLowerCase() === wanted,
+  );
+  if (!search.found) return { found: false, unreachable: search.unreachable };
+  return { found: true, checkout: search.item, status: search.result };
 }

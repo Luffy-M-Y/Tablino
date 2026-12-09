@@ -1,4 +1,11 @@
-import { decideStudentAccess, getStudentPaymentContact, PLAN_CONFIG, recordPaymentCheckout, type Plan } from "@tablino/db";
+import {
+  canCreatePaymentCheckout,
+  decideStudentAccess,
+  getStudentPaymentContact,
+  PLAN_CONFIG,
+  recordPaymentCheckout,
+  type Plan,
+} from "@tablino/db";
 import { NextResponse, type NextRequest } from "next/server";
 import { getStudentSessionUser } from "@/lib/authorization";
 import { createSasPayCheckout } from "@/lib/saspay";
@@ -43,6 +50,16 @@ export async function POST(request: NextRequest) {
     contact = null;
   }
   if (contact === null) return redirectTo("/choisir-acces?paiement=indisponible");
+
+  // Au plus 5 sessions par heure et par étudiant (audit du 09/12, F1) ; erreur de base : refus.
+  let allowed;
+  try {
+    allowed = await canCreatePaymentCheckout({ provider: SASPAY_PROVIDER, userId: user.id, now: new Date() });
+  } catch {
+    allowed = null;
+  }
+  if (allowed === null) return redirectTo("/choisir-acces?paiement=indisponible");
+  if (!allowed) return redirectTo("/choisir-acces?paiement=limite");
 
   const amount = PLAN_CONFIG[PLAN].priceXof;
   const checkout = await createSasPayCheckout({
