@@ -67,16 +67,17 @@ test("resolveSasPayConfig : refuse une clé absente, courte ou d'un autre enviro
 });
 
 test("page de paiement : https et hôte SasPay exact de l'environnement seulement", () => {
-  assert.equal(isSasPayCheckoutUrl("https://pay.saspay.me/checkout/abc", "live"), true);
+  assert.equal(isSasPayCheckoutUrl("https://checkout.saspay.me/checkout/abc", "live"), true);
   assert.equal(isSasPayCheckoutUrl("https://sandbox-checkout.saspay.me/checkout/abc", "sandbox"), true);
   for (const [value, environment] of [
     ["https://sandbox-checkout.saspay.me/checkout/abc", "live"],
-    ["https://pay.saspay.me/checkout/abc", "sandbox"],
-    ["http://pay.saspay.me/checkout/abc", "live"],
-    ["https://pay.saspay.me.evil.example/x", "live"],
-    ["https://pay.saspay.me:8443/x", "live"],
-    ["https://user:pass@pay.saspay.me/x", "live"],
-    ["https://pay.saspay.me/x", "toString"],
+    ["https://checkout.saspay.me/checkout/abc", "sandbox"],
+    ["https://pay.saspay.me/checkout/abc", "live"],
+    ["http://checkout.saspay.me/checkout/abc", "live"],
+    ["https://checkout.saspay.me.evil.example/x", "live"],
+    ["https://checkout.saspay.me:8443/x", "live"],
+    ["https://user:pass@checkout.saspay.me/x", "live"],
+    ["https://checkout.saspay.me/x", "toString"],
     ["not a url", "live"],
     [null, "live"],
   ]) {

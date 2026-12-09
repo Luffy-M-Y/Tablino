@@ -8,7 +8,8 @@ export const SASPAY_API_BASES = {
   live: "https://api.saspay.me/api/v1",
   sandbox: "https://sandbox-api.saspay.me/api/v1",
 };
-const SASPAY_CHECKOUT_HOSTS = { live: "pay.saspay.me", sandbox: "sandbox-checkout.saspay.me" };
+// Hôte live mesuré le 07/12 (session créée en live) : checkout.saspay.me, et non pay.saspay.me de la doc.
+const SASPAY_CHECKOUT_HOSTS = { live: "checkout.saspay.me", sandbox: "sandbox-checkout.saspay.me" };
 const SASPAY_KEY_PREFIXES = { live: "sk_live_", sandbox: "sk_test_" };
 /** Durée de vie du cookie qui garde la session de paiement en cours : 30 minutes. */
 export const PAYMENT_REFERENCE_TTL_SECONDS = 1800;
