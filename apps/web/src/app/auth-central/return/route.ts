@@ -3,6 +3,12 @@ import { consumeOauthTransferCode, createStudentSession, db, schema, eq } from "
 import { getSessionCookieConfig } from "@tablino/auth";
 import { getCurrentUniversityIdOrNull } from "@/lib/university";
 import { getReturnCode, resolveReturnDecision, resolveSessionAllowed } from "@/lib/auth-central-return.mjs";
+import {
+  getOauthReturnBindingCookieOptions,
+  OAUTH_RETURN_BINDING_COOKIE_NAME,
+  OAUTH_RETURN_BINDING_PARAM,
+  verifyOauthReturnCode,
+} from "@/lib/oauth-return-binding.mjs";
 
 const NO_STORE_HEADERS = {
   "Cache-Control": "no-store",
@@ -10,14 +16,30 @@ const NO_STORE_HEADERS = {
 };
 
 function cleanRedirect(path: string) {
-  return new NextResponse(null, {
+  const response = new NextResponse(null, {
     status: 307,
     headers: { ...NO_STORE_HEADERS, Location: path },
   });
+  // La liaison sert une seule fois, quelle que soit l'issue.
+  response.cookies.set(OAUTH_RETURN_BINDING_COOKIE_NAME, "", {
+    ...getOauthReturnBindingCookieOptions(process.env.NODE_ENV === "production"),
+    maxAge: 0,
+  });
+  return response;
 }
 
 export async function GET(request: NextRequest) {
   const code = getReturnCode(request.nextUrl.searchParams);
+
+  // Le code n'est accepté que par le navigateur qui a lancé la connexion (cookie de liaison).
+  // Refus AVANT toute consommation : un lien ouvert ailleurs ne fait rien.
+  const bound = code !== null && verifyOauthReturnCode({
+    code,
+    binding: request.cookies.get(OAUTH_RETURN_BINDING_COOKIE_NAME)?.value,
+    signature: request.nextUrl.searchParams.get(OAUTH_RETURN_BINDING_PARAM),
+    secret: process.env.NEXTAUTH_SECRET,
+  });
+  if (!bound) return cleanRedirect("/connexion");
 
   let universityId: string | null = null;
   try {
