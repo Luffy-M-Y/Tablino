@@ -124,7 +124,7 @@ function paymentInput(overrides: Record<string, unknown> = {}) {
     plan: "premium_pro",
     provider: "provider-a",
     transactionId: "transaction-a",
-    amountXof: 999,
+    amountXof: 499,
     ...overrides,
   };
 }
@@ -267,8 +267,8 @@ test("recordVerifiedPayment records a paid plan and splits the amount", async ()
     duplicate: false,
     periodStart: now,
     periodEnd: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
-    universityAmount: 299,
-    platformAmount: 700,
+    universityAmount: 149,
+    platformAmount: 350,
   });
   assert.equal(fake.inserts.length, 1);
   assert.equal(fake.inserts[0].table, schema.subscriptions);
@@ -277,7 +277,7 @@ test("recordVerifiedPayment records a paid plan and splits the amount", async ()
     userId: "student-a",
     provider: "provider-a",
     transactionId: "transaction-a",
-    amount: 999,
+    amount: 499,
     status: "paid",
     periodStart: now,
     periodEnd: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
@@ -285,8 +285,8 @@ test("recordVerifiedPayment records a paid plan and splits the amount", async ()
     plan: "premium_pro",
     universityId: "university-a",
     shareBps: 3000,
-    universityAmount: 299,
-    platformAmount: 700,
+    universityAmount: 149,
+    platformAmount: 350,
     feeAmount: null,
     netAmount: null,
   });
@@ -303,16 +303,16 @@ test("recordVerifiedPayment computes the university share on the net amount", as
     [[{ id: "subscription-a" }]],
   );
 
-  const result = await recordVerifiedPayment(paymentInput({ netAmountXof: 946 }), fake.database, now);
+  const result = await recordVerifiedPayment(paymentInput({ netAmountXof: 446 }), fake.database, now);
 
   if (!result.ok || result.duplicate) { assert.fail("unexpected result"); }
-  assert.equal(result.universityAmount, 283);
-  assert.equal(result.platformAmount, 716);
-  assert.equal(fake.inserts[0].values?.universityAmount, 283);
-  assert.equal(fake.inserts[0].values?.platformAmount, 716);
+  assert.equal(result.universityAmount, 133);
+  assert.equal(result.platformAmount, 366);
+  assert.equal(fake.inserts[0].values?.universityAmount, 133);
+  assert.equal(fake.inserts[0].values?.platformAmount, 366);
   assert.equal(fake.inserts[0].values?.feeAmount, 53);
-  assert.equal(fake.inserts[0].values?.netAmount, 946);
-  assert.equal(fake.inserts[0].values?.amount, 999);
+  assert.equal(fake.inserts[0].values?.netAmount, 446);
+  assert.equal(fake.inserts[0].values?.amount, 499);
 });
 
 test("recordVerifiedPayment accepts a net equal to the amount (no fee)", async () => {
@@ -321,12 +321,12 @@ test("recordVerifiedPayment accepts a net equal to the amount (no fee)", async (
     [[{ id: "subscription-a" }]],
   );
 
-  const result = await recordVerifiedPayment(paymentInput({ netAmountXof: 999 }), fake.database);
+  const result = await recordVerifiedPayment(paymentInput({ netAmountXof: 499 }), fake.database);
 
   if (!result.ok || result.duplicate) { assert.fail("unexpected result"); }
-  assert.equal(result.universityAmount, 299);
+  assert.equal(result.universityAmount, 149);
   assert.equal(fake.inserts[0].values?.feeAmount, 0);
-  assert.equal(fake.inserts[0].values?.netAmount, 999);
+  assert.equal(fake.inserts[0].values?.netAmount, 499);
 });
 
 test("recordVerifiedPayment rejects an invalid net amount before transactions", async () => {
@@ -419,7 +419,7 @@ test("recordVerifiedPayment supports a zero university share", async () => {
   assert.equal(result.ok, true);
   if (!result.ok || result.duplicate) return;
   assert.equal(result.universityAmount, 0);
-  assert.equal(result.platformAmount, 999);
+  assert.equal(result.platformAmount, 499);
 });
 
 test("recordVerifiedPayment accepts a matching duplicate without updating the user", async () => {
@@ -427,7 +427,7 @@ test("recordVerifiedPayment accepts a matching duplicate without updating the us
     [
       [studentRow()],
       [{ revenueShareBps: 3000 }],
-      [{ userId: "student-a", amount: 999 }],
+      [{ userId: "student-a", amount: 499 }],
     ],
     [[]],
   );
@@ -444,7 +444,7 @@ test("recordVerifiedPayment rejects a conflicting transaction without updating t
     [
       [studentRow()],
       [{ revenueShareBps: 3000 }],
-      [{ userId: "student-b", amount: 999 }],
+      [{ userId: "student-b", amount: 499 }],
     ],
     [[]],
   );

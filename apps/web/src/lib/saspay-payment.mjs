@@ -80,13 +80,13 @@ export function buildPaymentReturnUrl(host, secure) {
   return (secure ? "https://" : "http://") + host.toLowerCase() + "/paiement/retour";
 }
 
-/** Montant entier en texte décimal attendu par SasPay (999 → « 999.00 ») ; null sinon. */
+/** Montant entier en texte décimal attendu par SasPay (499 → « 499.00 ») ; null sinon. */
 export function formatSasPayAmount(amount) {
   return Number.isSafeInteger(amount) && amount > 0 ? amount + ".00" : null;
 }
 
 /**
- * Corps de création d'une session : 999 F exactement pour l'étudiant, frais déduits de la part
+ * Corps de création d'une session : 499 F exactement pour l'étudiant, frais déduits de la part
  * de MyTablino (fee_charge_mode DEDUCTED), pays Burkina présélectionné.
  */
 export function buildCheckoutRequest({ amount, description, returnUrl, customerEmail, customerName, metadata }) {
@@ -149,7 +149,7 @@ export function parseCheckoutCreateResponse(body, environment) {
   return { ok: true, sessionId: data.id, checkoutUrl: data.checkout_url };
 }
 
-/** Montant décimal SasPay (« 999.00 ») ou nombre entier ; NaN sinon. */
+/** Montant décimal SasPay (« 499.00 ») ou nombre entier ; NaN sinon. */
 function parseAmount(value) {
   if (typeof value === "number") return value;
   if (typeof value === "string" && /^[0-9]{1,9}(?:\.[0-9]{1,2})?$/.test(value)) return Number(value);
@@ -210,7 +210,7 @@ export function parsePaymentVerification(body) {
 
 /**
  * Décision sur une session et son paiement relus chez SasPay (seule source de vérité).
- * Validé seulement si : même session, payée, transaction réussie, XOF, 999 F demandés et
+ * Validé seulement si : même session, payée, transaction réussie, XOF, 499 F demandés et
  * débités, frais déduits de la part de MyTablino (DEDUCTED), même étudiant, université et offre.
  * Mesuré le 07/12 en bac à sable : en mode DEDUCTED, client_fee porte les frais retirés du net
  * (53 F pour 999 F débités) ; seuls le mode et le montant débité disent ce que l'étudiant paie.
