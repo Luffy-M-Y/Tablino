@@ -93,7 +93,7 @@ describe("comptes révoqués et cloisonnement", () => {
     const university = await insertUniversity();
     const studentUser = await insertUser({ role: "student", universityId: university.id });
     const revoked = await insertUser({ role: "student", universityId: university.id, revoked: true });
-    const base = { universityId: university.id, plan: "premium_pro", provider: "geniuspay", amountXof: 999 };
+    const base = { universityId: university.id, plan: "premium_pro", provider: "geniuspay", amountXof: 499 };
     assert.deepEqual(
       await subscriptions.recordVerifiedPayment({ ...base, userId: studentUser.id, transactionId: "TX-1", amountXof: 1 }),
       { ok: false, reason: "amount_mismatch" },
@@ -114,7 +114,7 @@ describe("comptes révoqués et cloisonnement", () => {
     const paid = await db.select().from(schema.subscriptions).where(orm.eq(schema.subscriptions.transactionId, "TX-3"));
     assert.equal(paid.length, 1);
     if (first.ok && !first.duplicate) {
-      assert.equal(first.universityAmount + first.platformAmount, 999);
+      assert.equal(first.universityAmount + first.platformAmount, 499);
     }
   });
 
