@@ -5,6 +5,7 @@ import {
   AUTH_CENTRAL_ROUTE_HEADER,
   AUTH_TRANSACTION_COOKIE_NAME,
 } from "../src/lib/auth-central-start.mjs";
+import { createOauthReturnBinding, OAUTH_RETURN_BINDING_COOKIE_NAME } from "../src/lib/oauth-return-binding.mjs";
 
 const BASE_URL = "http://localhost:3000";
 const AUTH_CENTRAL_HOST = "localhost:3000";
@@ -165,7 +166,12 @@ test("direct Google redirect succeeds with 303 and all Set-Cookie headers", asyn
   assert.ok(setCookies.some((c) => c.startsWith(AUTH_TRANSACTION_COOKIE_NAME + "=")), "tx cookie absent");
   assert.ok(setCookies.some((c) => c.includes("csrf-token")), "csrf cookie absent");
   assert.ok(setCookies.some((c) => c.includes("next-auth.state")), "state cookie absent");
-  assert.equal(setCookies.length, 3, "attendu 3 cookies : tx, csrf, state");
+  const expectedBinding = createOauthReturnBinding("valid-ticket", SECRET);
+  assert.ok(
+    setCookies.some((c) => c.startsWith(`${OAUTH_RETURN_BINDING_COOKIE_NAME}=${expectedBinding};`) && c.includes("HttpOnly") && c.includes("Path=/auth-central")),
+    "binding cookie absent",
+  );
+  assert.equal(setCookies.length, 4, "attendu 4 cookies : tx, liaison, csrf, state");
   assert.equal(callCount, 2);
 });
 
