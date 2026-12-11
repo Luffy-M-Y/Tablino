@@ -9,7 +9,7 @@ export const PLAN_CONFIG: Record<Plan, {
   durationDays: number;
 }> = {
   premium_pro: {
-    priceXof: 999,
+    priceXof: 499,
     durationDays: 30,
   },
 };

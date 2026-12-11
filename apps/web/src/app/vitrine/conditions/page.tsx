@@ -30,7 +30,7 @@ export default async function ConditionsPage() {
       <LegalSection title="Offres étudiantes">
         <ul>
           <li>Essai gratuit de 30 jours, une seule fois par étudiant.</li>
-          <li>Offre Pro : 999 F CFA pour 30 jours, payée par Orange Money ou Moov Money via SasPay, sans frais pour l’étudiant.</li>
+          <li>Offre Pro : 499 F CFA pour 30 jours, payée par Orange Money ou Moov Money via SasPay, sans frais pour l’étudiant.</li>
           <li>L’offre Pro n’est pas renouvelée automatiquement : vous choisissez de la payer à nouveau.</li>
           <li>Le prix affiché au moment du paiement est celui qui s’applique.</li>
         </ul>
