@@ -225,6 +225,41 @@
       "when": 1795948506709,
       "tag": "0031_ambiguous_anita_blake",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796321530202,
+      "tag": "0032_lovely_smiling_tiger",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796378371365,
+      "tag": "0033_right_iceman",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796475264381,
+      "tag": "0034_wooden_chamber",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796638713839,
+      "tag": "0035_shocking_aaron_stack",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796642228383,
+      "tag": "0036_whole_liz_osborn",
+      "breakpoints": true
     }
   ]
 }

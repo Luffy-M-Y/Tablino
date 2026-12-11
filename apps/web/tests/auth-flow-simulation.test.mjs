@@ -61,6 +61,21 @@ test("simulation: resolveErrorRedirect redirige vers /connexion?authError=1 pour
   assert.deepEqual(decision, { action: "redirect", url: "https://iscom.tablino.com/connexion?authError=1" });
 });
 
+test("simulation: resolveErrorRedirect signale un compte refusé (AccessDenied) par authError=compte", () => {
+  assert.deepEqual(
+    resolveErrorRedirect({ universityId: UNIVERSITY_ID, slug: SLUG, rootDomain: ROOT_DOMAIN, secure: true, errorCode: "AccessDenied" }),
+    { action: "redirect", url: "https://iscom.tablino.com/connexion?authError=compte" },
+  );
+  assert.deepEqual(
+    resolveErrorRedirect({ universityId: UNIVERSITY_ID, slug: SLUG, rootDomain: ROOT_DOMAIN, secure: true, errorCode: "OAuthCallback" }),
+    { action: "redirect", url: "https://iscom.tablino.com/connexion?authError=1" },
+  );
+  assert.deepEqual(
+    resolveErrorRedirect({ universityId: null, slug: SLUG, rootDomain: ROOT_DOMAIN, secure: true, errorCode: "AccessDenied" }),
+    { action: "render" },
+  );
+});
+
 test("simulation: resolveErrorRedirect affiche un message générique sans transaction", () => {
   assert.deepEqual(
     resolveErrorRedirect({ universityId: null, slug: SLUG, rootDomain: ROOT_DOMAIN, secure: true }),

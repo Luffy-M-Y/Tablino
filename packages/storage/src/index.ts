@@ -10,7 +10,8 @@ export {
   StorageUnavailableError,
   deleteStoredObject,
   getStoredObjectDownloadUrl,
+  openStoredObject,
   putStoredObject,
   readStorageConfig,
 } from "./r2";
-export type { StorageConfig } from "./r2";
+export type { StorageConfig, StoredObjectStream } from "./r2";

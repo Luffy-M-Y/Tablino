@@ -3,6 +3,10 @@ import test from "node:test";
 import {
   buildScanFileName,
   computeScaledSize,
+  defaultScanRotation,
+  nextScanRotation,
+  rotatedSize,
+  scanProgressPercent,
   isFooterLine,
   medianOf,
   normalizeBulletWords,
@@ -93,4 +97,36 @@ test("computes the median of positive numbers", () => {
   assert.equal(medianOf([20, 24]), 22);
   assert.equal(medianOf([0, -1, Number.NaN]), 0);
   assert.equal(medianOf(null), 0);
+});
+
+test("turns a landscape photo upright and keeps a portrait photo", () => {
+  assert.equal(defaultScanRotation(4000, 3000), 90);
+  assert.equal(defaultScanRotation(3000, 4000), 0);
+  assert.equal(defaultScanRotation(3000, 3000), 0);
+  assert.equal(defaultScanRotation(Number.NaN, 10), 0);
+});
+
+test("cycles quarter turns clockwise", () => {
+  assert.equal(nextScanRotation(0), 90);
+  assert.equal(nextScanRotation(90), 180);
+  assert.equal(nextScanRotation(180), 270);
+  assert.equal(nextScanRotation(270), 0);
+});
+
+test("swaps the sides for a quarter turn only", () => {
+  assert.deepEqual(rotatedSize(1600, 1200, 90), { width: 1200, height: 1600 });
+  assert.deepEqual(rotatedSize(1600, 1200, 270), { width: 1200, height: 1600 });
+  assert.deepEqual(rotatedSize(1600, 1200, 180), { width: 1600, height: 1200 });
+  assert.deepEqual(rotatedSize(1600, 1200, 0), { width: 1600, height: 1200 });
+});
+
+test("computes the overall conversion percentage", () => {
+  assert.equal(scanProgressPercent(0, 1, 0), 0);
+  assert.equal(scanProgressPercent(0, 1, 0.45), 45);
+  assert.equal(scanProgressPercent(1, 4, 0.5), 38);
+  assert.equal(scanProgressPercent(4, 4, 0), 100);
+  assert.equal(scanProgressPercent(0, 2, 7), 50);
+  assert.equal(scanProgressPercent(0, 2, -1), 0);
+  assert.equal(scanProgressPercent(0, 0, 0.5), 0);
+  assert.equal(scanProgressPercent(Number.NaN, 2, 0.5), 0);
 });

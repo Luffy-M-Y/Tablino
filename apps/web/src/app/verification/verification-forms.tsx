@@ -73,7 +73,8 @@ export function VerificationForms() {
             autoComplete="one-time-code"
             maxLength={6}
             required
-            className={inputClass}
+            // Code centré et espacé ; le retrait compense l'espace ajouté après le dernier chiffre.
+            className={`${inputClass} text-center text-xl font-semibold tracking-[0.5em] indent-[0.5em]`}
           />
         </div>
         <TurnstileField

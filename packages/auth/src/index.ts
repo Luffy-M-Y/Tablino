@@ -574,6 +574,8 @@ export function createAuthOptions(context: AuthOptionsContext): NextAuthOptions 
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
       allowDangerousEmailAccountLinking: true,
       httpOptions: { timeout: 10_000 },
+      // Liste des comptes Google toujours affichée (05/12) : un compte unique du téléphone n'est jamais imposé.
+      authorization: { params: { prompt: "select_account" } },
     })],
     debug: false,
     logger: {

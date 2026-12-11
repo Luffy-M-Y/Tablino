@@ -3,10 +3,7 @@ export const ROOT_SITE_PATH: "/vitrine";
 
 export function isRootSiteHost(host: string | null, rootDomain: string | undefined): boolean;
 
-export function getRootSiteTurnstileHostname(
-  host: string | null,
-  rootDomain: string | undefined,
-): string | null;
+export function getRootSiteRewritePath(pathname: string): string | null;
 
 export function getHostSlugForUniversity(
   databaseSlug: string,

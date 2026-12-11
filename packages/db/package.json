@@ -24,7 +24,8 @@
     "db:test-admin-invitations": "tsx scripts/test-admin-invitations.ts",
     "db:inspect-tenant-scope": "tsx scripts/inspect-tenant-scope.ts",
     "db:inspect-resources": "tsx scripts/inspect-resources.ts",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "test:integration": "tsx --test --test-concurrency=1 tests-integration/*.test.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

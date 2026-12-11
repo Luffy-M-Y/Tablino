@@ -6,6 +6,9 @@ import {
   fileKeyExtension,
   isFileId,
   isServableFileKey,
+  viewableContentType,
+  isViewableSize,
+  VIEW_MAX_BYTES,
 } from "../src/lib/file-download.mjs";
 
 const UNIVERSITY = "11111111-1111-4111-8111-111111111111";
@@ -84,5 +87,35 @@ test("downloadProgressPercent returns a bounded integer or null", () => {
   assert.equal(downloadProgressPercent(300, 200), 100);
   for (const [received, total] of [[10, 0], [10, NaN], [10, -5], [-1, 10], [NaN, 10]]) {
     assert.equal(downloadProgressPercent(received, total), null, `${received}/${total}`);
+  }
+});
+
+test("viewableContentType allows only PDF, JPG and PNG keys of the university", () => {
+  assert.equal(viewableContentType(`${UNIVERSITY}/${OBJECT}.pdf`, UNIVERSITY), "application/pdf");
+  assert.equal(viewableContentType(`${UNIVERSITY}/${OBJECT}.PDF`, UNIVERSITY), "application/pdf");
+  assert.equal(viewableContentType(`${UNIVERSITY}/${OBJECT}.jpg`, UNIVERSITY), "image/jpeg");
+  assert.equal(viewableContentType(`${UNIVERSITY}/${OBJECT}.png`, UNIVERSITY), "image/png");
+  for (const ext of ["docx", "pptx", "xlsx", "odt", "txt", "csv", "mp4", "mp3"]) {
+    assert.equal(viewableContentType(`${UNIVERSITY}/${OBJECT}.${ext}`, UNIVERSITY), null, ext);
+  }
+});
+
+test("viewableContentType refuses keys that cannot be served", () => {
+  assert.equal(viewableContentType(`${OTHER}/${OBJECT}.pdf`, UNIVERSITY), null);
+  assert.equal(viewableContentType(`${UNIVERSITY}/${OBJECT}.svg`, UNIVERSITY), null);
+  assert.equal(viewableContentType(`${UNIVERSITY}/${OBJECT}.html`, UNIVERSITY), null);
+  assert.equal(viewableContentType(`${UNIVERSITY}/../${OBJECT}.pdf`, UNIVERSITY), null);
+  assert.equal(viewableContentType(null, UNIVERSITY), null);
+  assert.equal(viewableContentType(`${UNIVERSITY}/${OBJECT}.pdf`, ""), null);
+});
+
+test("isViewableSize accepts known sizes up to 50 MB only", () => {
+  assert.equal(VIEW_MAX_BYTES, 52428800);
+  assert.equal(isViewableSize(0), true);
+  assert.equal(isViewableSize(1_800_000), true);
+  assert.equal(isViewableSize(VIEW_MAX_BYTES), true);
+  assert.equal(isViewableSize(VIEW_MAX_BYTES + 1), false);
+  for (const value of [null, undefined, -1, 1.5, Number.NaN, Infinity, "100"]) {
+    assert.equal(isViewableSize(value), false, String(value));
   }
 });

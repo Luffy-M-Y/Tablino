@@ -6,6 +6,7 @@ import { FileText, Search, X } from "lucide-react";
 import { AdminCard, adminFieldClass } from "@/components/admin-ui";
 import { deleteAssignmentAction, deleteResourceAction } from "../structure/[universityId]/actions";
 import { DeleteControl } from "../structure/[universityId]/structure-edit-controls";
+import { SearchHighlight } from "@/components/search-highlight";
 
 type ManagedFileListItem = {
   id: string;
@@ -133,17 +134,20 @@ export function ManagedFilesList({ universityId, kind, files }: Props) {
                       <FileText size={21} aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <h2 className="break-words font-semibold text-[color:var(--color-text)]">{file.title}</h2>
+                      <h2 className="break-words font-semibold text-[color:var(--color-text)]"><SearchHighlight text={file.title} query={query} /></h2>
                       <p className="mt-1 break-words text-sm text-[color:var(--color-muted-foreground)]">
-                        {[
-                          file.programName,
-                          file.levelName,
-                          file.academicYearLabel,
-                          file.subjectName,
-                          new Date(file.createdAt).toLocaleDateString("fr-FR"),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
+                        <SearchHighlight
+                          text={[
+                            file.programName,
+                            file.levelName,
+                            file.academicYearLabel,
+                            file.subjectName,
+                            new Date(file.createdAt).toLocaleDateString("fr-FR"),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                          query={query}
+                        />
                       </p>
                     </div>
                   </div>

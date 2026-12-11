@@ -10,4 +10,6 @@ allowBuilds:
 # Audit du 27/11 (F6) : failles de dev corrigées par versions épinglées.
 overrides:
   "@esbuild-kit/core-utils>esbuild": 0.25.12
-  "@typescript-eslint/typescript-estree>minimatch": 11.0.9
+  # Audit du 09/12 (F4) : cross-spawn < 7.1.1 et minimatch <= 11.0.9 vulnérables (outils eslint).
+  "@typescript-eslint/typescript-estree>minimatch": 11.0.10
+  "cross-spawn": 7.1.2

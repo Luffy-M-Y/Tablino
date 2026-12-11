@@ -8,7 +8,16 @@ import { verifyAuthTransaction } from "@/lib/auth-transaction.mjs";
 import { resolveErrorRedirect } from "@/lib/auth-central-error-decision.mjs";
 import { RefusalPage } from "@/components/refusal-page";
 
-export default async function AuthCentralErrorPage() {
+export default async function AuthCentralErrorPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] }>;
+}) {
+  // Diagnostic (05/12) : code d'erreur next-auth seul (ex. AccessDenied, OAuthCallback), lettres seulement, 40 caractères au plus.
+  const { error } = await searchParams;
+  const errorCode = typeof error === "string" && /^[A-Za-z]{1,40}$/.test(error) ? error : null;
+  console.warn(JSON.stringify({ event: "auth_central_error", code: errorCode }));
+
   const cookieStore = await cookies();
   const raw = cookieStore.get(AUTH_TRANSACTION_COOKIE_NAME)?.value ?? "";
 
@@ -41,6 +50,7 @@ export default async function AuthCentralErrorPage() {
     slug,
     rootDomain,
     secure: process.env.NODE_ENV === "production",
+    errorCode,
   });
 
   // redirect() hors de tout try/catch.

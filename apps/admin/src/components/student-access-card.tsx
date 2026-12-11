@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Download, QrCode } from "lucide-react";
+import { Check, Copy, Download, LoaderCircle, QrCode } from "lucide-react";
 import { useState } from "react";
 import { AdminCard, adminPrimaryButtonClass, adminSecondaryButtonClass } from "@/components/admin-ui";
 
@@ -82,6 +82,7 @@ export function StudentAccessCard(props: StudentAccessCardProps) {
   const { universityName, url, qr } = props;
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [download, setDownload] = useState<"idle" | "working" | "done">("idle");
 
   async function copyLink() {
     setError(null);
@@ -94,17 +95,30 @@ export function StudentAccessCard(props: StudentAccessCardProps) {
     }
   }
 
-  function downloadPng() {
+  async function downloadPng() {
+    if (download === "working") return;
     setError(null);
+    setDownload("working");
+    // Laisse le navigateur afficher l'état « Téléchargement… » avant le dessin.
+    await new Promise((resolve) => window.requestAnimationFrame(() => resolve(null)));
     const canvas = drawPoster(props);
-    if (canvas === null) {
+    const blob = canvas === null
+      ? null
+      : await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (blob === null) {
+      setDownload("idle");
       setError("Téléchargement impossible dans ce navigateur.");
       return;
     }
+    const objectUrl = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.href = canvas.toDataURL("image/png");
+    link.href = objectUrl;
     link.download = "qr-acces-etudiants.png";
     link.click();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+    // Durée minimale de l'animation : le dessin est presque instantané.
+    window.setTimeout(() => setDownload("done"), 600);
+    window.setTimeout(() => setDownload("idle"), 2600);
   }
 
   return (
@@ -137,12 +151,25 @@ export function StudentAccessCard(props: StudentAccessCardProps) {
               {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
               {copied ? "Lien copié" : "Copier le lien"}
             </button>
-            <button type="button" onClick={downloadPng} className={adminPrimaryButtonClass}>
-              <Download size={16} aria-hidden="true" />
-              Télécharger le QR (PNG)
+            <button
+              type="button"
+              onClick={() => { void downloadPng(); }}
+              aria-busy={download === "working"}
+              className={`${adminPrimaryButtonClass} ${download === "working" ? "cursor-progress" : ""}`}
+            >
+              {download === "working" ? (
+                <LoaderCircle size={16} aria-hidden="true" className="motion-safe:animate-spin" />
+              ) : download === "done" ? (
+                <Check size={16} aria-hidden="true" />
+              ) : (
+                <Download size={16} aria-hidden="true" />
+              )}
+              {download === "working" ? "Téléchargement…" : download === "done" ? "QR téléchargé" : "Télécharger le QR (PNG)"}
             </button>
           </div>
-          <p role="status" aria-live="polite" className="sr-only">{copied ? "Lien copié" : ""}</p>
+          <p role="status" aria-live="polite" className="sr-only">
+            {copied ? "Lien copié" : download === "working" ? "Téléchargement du QR en cours" : download === "done" ? "QR téléchargé" : ""}
+          </p>
           {error ? <p role="alert" className="text-sm font-medium text-red-700">{error}</p> : null}
         </div>
       </div>

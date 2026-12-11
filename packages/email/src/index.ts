@@ -7,6 +7,9 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+// Nom affiché dans la boîte de réception, quelle que soit l'adresse d'envoi.
+const SENDER_NAME = "MyTablino";
+
 async function sendBrevoEmail({
   to,
   subject,
@@ -32,7 +35,7 @@ async function sendBrevoEmail({
       accept: "application/json",
     },
     body: JSON.stringify({
-      sender: { email: senderEmail },
+      sender: { email: senderEmail, name: SENDER_NAME },
       to: [{ email: to }],
       subject,
       htmlContent,
@@ -112,6 +115,49 @@ export async function sendUniversityApprovedEmail(
     subject: "Votre université a été validée",
     htmlContent: `<p>Votre université <strong>${safeName}</strong> a été validée par l'administrateur.</p><p>Vous pouvez dès à présent vous connecter pour poursuivre la configuration de votre établissement.</p>`,
     textContent: `Votre université ${textName} a été validée par l'administrateur.\nVous pouvez dès à présent vous connecter pour poursuivre la configuration de votre établissement.`,
+  });
+}
+
+/** Alerte du siège : une université sans WhatsApp demande la vérification de son numéro (accord du 04/12). Le numéro n'est jamais dans l'e-mail. */
+export async function sendPayoutPhoneManualRequestAlertEmail(
+  to: string,
+  university: { name: string; acronym?: string | null },
+  approvalsUrl?: string | null,
+): Promise<void> {
+  const name = university.name.trim();
+  const acronym = university.acronym?.trim() || null;
+  const textDisplayName = acronym ? `${name} (${acronym})` : name;
+  const displayName = escapeHtml(textDisplayName);
+  const trimmedUrl = approvalsUrl?.trim() || null;
+
+  const htmlAction = trimmedUrl
+    ? `<p><a href="${escapeHtml(trimmedUrl)}">Ouvrir les validations</a></p>`
+    : "<p>Connectez-vous à la console du siège, page Validations.</p>";
+  const textAction = trimmedUrl
+    ? `Lien d'accès : ${trimmedUrl}`
+    : "Connectez-vous à la console du siège, page Validations.";
+
+  return sendBrevoEmail({
+    to,
+    subject: "Numéro Mobile Money à vérifier",
+    htmlContent: `<p><strong>${displayName}</strong> n'a pas WhatsApp sur son numéro Mobile Money et demande une vérification par le siège.</p><p>Faites un dépôt test sur le numéro affiché dans Validations, puis validez ou refusez la demande.</p>${htmlAction}`,
+    textContent: `${textDisplayName} n'a pas WhatsApp sur son numéro Mobile Money et demande une vérification par le siège.\nFaites un dépôt test sur le numéro affiché dans Validations, puis validez ou refusez la demande.\n${textAction}`,
+  });
+}
+
+/** L'université apprend que le siège a vérifié son numéro (partenariat en attente ou université active). */
+export async function sendPayoutPhoneVerifiedEmail(
+  to: string,
+  universityName: string,
+): Promise<void> {
+  const textName = universityName.trim();
+  const safeName = escapeHtml(textName);
+
+  return sendBrevoEmail({
+    to,
+    subject: "Votre numéro Mobile Money a été vérifié",
+    htmlContent: `<p>Le siège MyTablino a vérifié le numéro Mobile Money de <strong>${safeName}</strong>.</p><p>Votre part des abonnements sera versée sur ce numéro. Si votre partenariat n'est pas encore finalisé, vous pouvez maintenant accepter les conditions de publication depuis votre Espace Établissement.</p>`,
+    textContent: `Le siège MyTablino a vérifié le numéro Mobile Money de ${textName}.\nVotre part des abonnements sera versée sur ce numéro. Si votre partenariat n'est pas encore finalisé, vous pouvez maintenant accepter les conditions de publication depuis votre Espace Établissement.`,
   });
 }
 

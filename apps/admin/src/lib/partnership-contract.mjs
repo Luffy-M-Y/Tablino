@@ -1,4 +1,5 @@
-export const CONTRACT_VERSION = "v1";
+// v2 (05/12) : deux attestations ajoutées (autorisation des auteurs, responsabilité du contenu).
+export const CONTRACT_VERSION = "v3";
 
 export function formatSharePercentage(revenueShareBps) {
   const value = Number((revenueShareBps / 100).toFixed(2));
@@ -32,7 +33,7 @@ export function getContractClauses(revenueShareBps) {
       label: "part qui revient à l'université",
       universityShare,
       tablinoShare,
-      description: `La part qui revient à l'université est fixée à ${universityShare} des revenus générés. MyTablino reçoit le solde (${tablinoShare}).`,
+      description: `La part qui revient à l'université est fixée à ${universityShare} des revenus nets générés, c'est-à-dire après déduction des frais de paiement. MyTablino reçoit le solde (${tablinoShare}).`,
     },
   };
 }

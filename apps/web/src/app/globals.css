@@ -67,15 +67,20 @@ button:not(:disabled),
   animation-delay: calc(var(--tbl-i, 0) * 60ms);
 }
 
-/* Vitrine : animation unique du classeur (chemin puis fiches). */
+/* Vitrine : animation unique du classeur (chemin puis fiches), après le titre de l'accueil
+   et, à la première visite, après l'intro (--vt-intro). */
+html.app-launch {
+  --vt-intro: 2.1s;
+}
+
 .vt-step {
   animation: tbl-fade-up 0.45s ease-out backwards;
-  animation-delay: calc(200ms + var(--vt-i, 0) * 220ms);
+  animation-delay: calc(var(--vt-intro, 0s) + 700ms + var(--vt-i, 0) * 220ms);
 }
 
 .vt-file {
   animation: tbl-fade-up 0.5s ease-out backwards;
-  animation-delay: calc(1.2s + var(--vt-i, 0) * 140ms);
+  animation-delay: calc(var(--vt-intro, 0s) + 1.7s + var(--vt-i, 0) * 140ms);
 }
 
 /* Vitrine : résultats de recherche un à un. */
@@ -84,19 +89,26 @@ button:not(:disabled),
   animation-delay: calc(var(--vt-i, 0) * 50ms);
 }
 
-/* Vitrine : apparition au défilement (classes posées par Reveal). */
-.vt-reveal-wait {
-  opacity: 0;
-  transform: translateY(24px);
+/* Vitrine : courbe commune des entrées (proche de expo.out de GSAP). */
+:root {
+  --vt-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.vt-reveal-in {
-  opacity: 1;
-  transform: none;
-  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+/* Vitrine : accueil masqué jusqu'à son entrée animée (GSAP, VitrineMotion) quand le script
+   de démarrage a posé html.vt-js. Filet de sécurité : visible après 4,5 s quoi qu'il arrive. */
+html.vt-js [data-mo-hero] {
+  visibility: hidden;
+  animation: vt-failsafe 0s linear 4.5s forwards;
 }
 
-/* Vitrine : cartes « Comment ça marche » qui flottent sans fin, décalées. */
+@keyframes vt-failsafe {
+  to {
+    visibility: visible;
+  }
+}
+
+/* Vitrine : cartes « Comment ça marche » et « Offres » qui flottent et pivotent sans fin, décalées.
+   Posé sur la carte intérieure : GSAP anime le li parent, les deux transform ne se battent pas. */
 @keyframes vt-float {
   0%,
   100% {
@@ -114,6 +126,25 @@ button:not(:disabled),
 
 .vt-float:hover {
   animation-play-state: paused;
+}
+
+/* Vitrine : en-tête après le début du défilement (attribut posé par VitrineMotion). */
+[data-mo-header] {
+  transition: box-shadow 0.3s ease-out, background-color 0.3s ease-out;
+}
+
+[data-mo-header][data-scrolled] {
+  background-color: rgb(255 255 255 / 92%);
+  box-shadow: 0 10px 30px -18px rgb(15 42 94 / 35%);
+}
+
+/* Vitrine : quadrillage discret du bandeau « Commencer ». */
+.vt-grid {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 6%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 6%) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at 70% 40%, black 20%, transparent 75%);
 }
 
 /* Vitrine : soulignement animé des liens de navigation. */
@@ -138,14 +169,285 @@ button:not(:disabled),
     animation: none;
   }
 
-  .vt-reveal-wait,
-  .vt-reveal-in {
-    opacity: 1;
-    transform: none;
+  [data-mo-header] {
     transition: none;
   }
 
   .vt-nav-link {
     transition: none;
+  }
+}
+
+/* Écran d'ouverture de l'appli installée (skill motion-design-web, 03/12) : visible seulement
+   avec html.app-launch (script du layout). Jetons : entrée 0,8 s, sortie 0,45 s, cascade 0,08 s.
+   1) le logo se révèle par un masque rond, un anneau orange s'en échappe ; 2) « MyTablino »
+   monte mot par mot ; 3) la ligne orange se trace ; 4) rideau bleu puis orange vers le haut
+   (0,1 s d'écart), la page apparaît. 2,3 s au total. Seuls transform, opacity et clip-path. */
+.app-launch-splash {
+  display: none;
+}
+
+html.app-launch .app-launch-splash {
+  --splash-in: 800ms;
+  --splash-out: 450ms;
+  --splash-step: 80ms;
+  --splash-exit-at: 1750ms;
+  --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-power3-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-power2-in: cubic-bezier(0.55, 0.085, 0.68, 0.53);
+  --ease-power2-inout: cubic-bezier(0.455, 0.03, 0.515, 0.955);
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: block;
+  background: #fd6600;
+  pointer-events: none;
+  animation: app-splash-curtain var(--splash-out) var(--ease-power2-in) calc(var(--splash-exit-at) + 100ms) forwards;
+}
+
+html.app-launch .app-splash-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  background: #051d52;
+  animation: app-splash-curtain var(--splash-out) var(--ease-power2-in) var(--splash-exit-at) forwards;
+}
+
+html.app-launch .app-splash-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  animation: app-splash-content-out var(--splash-out) var(--ease-power2-in) var(--splash-exit-at) forwards;
+}
+
+html.app-launch .app-splash-stage {
+  position: relative;
+  width: 132px;
+  height: 132px;
+}
+
+html.app-launch .app-splash-ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid #fd6600;
+  border-radius: 34px;
+  opacity: 0;
+  animation: app-splash-ring 1100ms var(--ease-power3-out) 300ms both;
+}
+
+html.app-launch .app-splash-stage img {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  border-radius: 30px;
+  animation: app-splash-logo var(--splash-in) var(--ease-expo-out) both;
+}
+
+html.app-launch .app-splash-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Sigle de l'université (demande du 04/12) : arrive après les deux mots. */
+html.app-launch .app-splash-tag {
+  display: block;
+  padding: 3px 12px;
+  border: 1.5px solid rgb(255 255 255 / 35%);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #ffffff;
+  animation: app-splash-tag-in var(--splash-in) var(--ease-power3-out) calc(550ms + 2 * var(--splash-step)) both;
+}
+
+@keyframes app-splash-tag-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html.app-launch .app-splash-word {
+  display: flex;
+  gap: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+
+html.app-launch .app-splash-word span {
+  display: block;
+  animation: app-splash-rise var(--splash-in) var(--ease-power3-out) 550ms both;
+}
+
+html.app-launch .app-splash-word span + span {
+  color: #fd6600;
+  animation-delay: calc(550ms + var(--splash-step));
+}
+
+html.app-launch .app-splash-bar {
+  display: block;
+  width: 96px;
+  height: 3px;
+  border-radius: 3px;
+  background: #fd6600;
+  transform-origin: left center;
+  animation: app-splash-bar var(--splash-in) var(--ease-power2-inout) 900ms both;
+}
+
+@keyframes app-splash-logo {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+    clip-path: circle(0% at 50% 50%);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    clip-path: circle(75% at 50% 50%);
+  }
+}
+
+@keyframes app-splash-ring {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes app-splash-rise {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes app-splash-bar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes app-splash-content-out {
+  to {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+}
+
+@keyframes app-splash-curtain {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 100% 0);
+    visibility: hidden;
+  }
+}
+
+/* Animations réduites : écran fixe, simple fondu de 0,2 s. */
+@media (prefers-reduced-motion: reduce) {
+  html.app-launch .app-launch-splash {
+    background: #051d52;
+    animation: app-splash-fade 200ms linear 500ms forwards;
+  }
+
+  html.app-launch .app-splash-panel,
+  html.app-launch .app-splash-content,
+  html.app-launch .app-splash-ring,
+  html.app-launch .app-splash-stage img,
+  html.app-launch .app-splash-word span,
+  html.app-launch .app-splash-tag,
+  html.app-launch .app-splash-bar {
+    animation: none;
+  }
+
+  html.app-launch .app-splash-ring {
+    display: none;
+  }
+}
+
+@keyframes app-splash-fade {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Retour au clic (demande de M-Y du 05/12) : le bouton ou le lien-bouton s'enfonce un peu.
+   En couche base : les classes Tailwind (transition, active:...) gardent la priorité. Sans effet
+   sur un lien dans le texte (élément en ligne : transform ne s'applique pas). */
+@layer base {
+  :where(a, button, [role="button"], summary, input[type="submit"], input[type="button"]) {
+    -webkit-tap-highlight-color: transparent;
+    transition-property: transform, color, background-color, border-color, box-shadow, opacity;
+    transition-duration: 120ms;
+    transition-timing-function: ease-out;
+  }
+
+  :where(a, button, [role="button"], summary, input[type="submit"], input[type="button"]):active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(0.97);
+  }
+}
+
+/* Barre de chargement en haut de page pendant l'ouverture d'une page (composant NavigationProgress). */
+.nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  height: 3px;
+  width: 0;
+  background: var(--color-primary);
+  box-shadow: 0 0 8px var(--color-primary);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+
+.nav-progress-active {
+  opacity: 1;
+  animation: nav-progress-grow 8s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes nav-progress-grow {
+  0% { width: 0; }
+  8% { width: 35%; }
+  100% { width: 92%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(a, button, [role="button"], summary, input[type="submit"], input[type="button"]):active {
+    transform: none;
+  }
+
+  .nav-progress-active {
+    animation: none;
+    width: 60%;
   }
 }

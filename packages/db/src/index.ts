@@ -128,6 +128,16 @@ export {
 } from "./plans";
 export type { Plan, AccessState } from "./plans";
 export { startTrial, recordVerifiedPayment } from "./subscriptions";
+export {
+  getStudentPaymentContact,
+  canCreatePaymentCheckout,
+  listOpenPaymentCheckouts,
+  markPaymentCheckoutCompleted,
+  recordPaymentCheckout,
+  PAYMENT_CHECKOUT_OPEN_HOURS,
+  PAYMENT_CHECKOUT_SCAN_LIMIT,
+} from "./payment-checkouts";
+export type { PaymentCheckoutRow } from "./payment-checkouts";
 export type {
   StartTrialResult,
   RecordVerifiedPaymentInput,
@@ -366,6 +376,38 @@ export type {
   UpdateUniversityRegistrationInput,
   UpdateUniversityRegistrationResult,
 } from "./university-partnership";
+export {
+  confirmPayoutPhoneFromWhatsapp,
+  createPayoutPhoneChallenge,
+  createPayoutPhoneManualRequest,
+  decidePayoutPhoneManualRequest,
+  getPayoutPhoneManualStatus,
+  isPayoutPhoneVerified,
+  listPendingPayoutPhoneManualRequests,
+  PAYOUT_PHONE_CODE_TTL_MS,
+  PAYOUT_PHONE_MAX_CHALLENGES_PER_HOUR,
+} from "./payout-phone-verification";
+export type {
+  CreatePayoutPhoneChallengeResult,
+  CreatePayoutPhoneManualRequestResult,
+  DecidePayoutPhoneManualRequestResult,
+  PayoutPhoneManualStatus,
+  PendingPayoutPhoneManualRequest,
+} from "./payout-phone-verification";
+export {
+  getUniversityPayoutBalance,
+  getUniversityPayoutNumberEncrypted,
+  listUniversityPayoutOverview,
+  listUniversityPayouts,
+  recordUniversityPayout,
+  UNIVERSITY_PAYOUT_MAX_XOF,
+} from "./university-payouts";
+export type {
+  RecordUniversityPayoutResult,
+  UniversityPayoutBalance,
+  UniversityPayoutOverviewRow,
+  UniversityPayoutRow,
+} from "./university-payouts";
 export { setUniversityVisibility } from "./university-visibility";
 export { setUniversityDashboardHidden } from "./university-dashboard-visibility";
 export { deletePendingUniversityRequest } from "./university-request-deletion";
@@ -385,11 +427,10 @@ export {
 export type { SetUniversityLogoResult } from "./university-logo";
 export type { SetUniversityVisibilityResult } from "./university-visibility";
 export type { SetUniversityDashboardHiddenResult } from "./university-dashboard-visibility";
-export { listActiveUniversitiesForVitrine, searchActiveUniversitiesByAcronym } from "./university-search";
+export { listActiveUniversitiesForVitrine } from "./university-search";
 export type {
   ActiveUniversityListing,
   UniversitySearchResult,
-  SearchUniversitiesByAcronymResult,
 } from "./university-search";
 export { checkUniversityAddress } from "./university-address";
 export type { CheckUniversityAddressResult } from "./university-address";

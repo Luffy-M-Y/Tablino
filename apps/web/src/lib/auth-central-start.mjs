@@ -1,6 +1,7 @@
 import { createAuthTransaction } from "./auth-transaction.mjs";
 import { AUTH_CENTRAL_CALLBACK_URL } from "./auth-central-signin.mjs";
 import { normalizeAuthority } from "./auth-central-host.mjs";
+import { createOauthReturnBinding, serializeOauthReturnBindingCookie } from "./oauth-return-binding.mjs";
 
 export const AUTH_CENTRAL_ROUTE_HEADER = "x-tablino-auth-central-route";
 export const AUTH_TRANSACTION_COOKIE_NAME = "tablino-oauth-tx";
@@ -57,6 +58,7 @@ async function tryDirectGoogleRedirect({
   baseUrl,
   authCentralHost,
   txCookie,
+  bindingCookie,
   fetchImpl,
   fetchTimeoutMs = FETCH_TIMEOUT_MS,
 }) {
@@ -165,6 +167,8 @@ async function tryDirectGoogleRedirect({
   });
   // Cookie de transaction d'abord.
   headers.append("Set-Cookie", txCookie);
+  // Cookie de liaison du retour (hôte central), lu par /auth-central/transfer.
+  headers.append("Set-Cookie", bindingCookie);
   // Puis tous les cookies des deux appels NextAuth.
   for (const c of csrfCookies) headers.append("Set-Cookie", c);
   for (const c of signinCookies) headers.append("Set-Cookie", c);
@@ -213,6 +217,9 @@ export function createAuthCentralStartHandler({
       secret,
     });
     const txCookie = transactionCookie(transaction, secure);
+    const binding = createOauthReturnBinding(ticket, secret);
+    if (binding === null) return response(500);
+    const bindingCookie = serializeOauthReturnBindingCookie(binding, secure);
 
     // Piste B : redirection directe vers Google. Toujours une Response.
     if (baseUrl && authCentralHost) {
@@ -220,6 +227,7 @@ export function createAuthCentralStartHandler({
         baseUrl,
         authCentralHost,
         txCookie,
+        bindingCookie,
         fetchImpl,
         fetchTimeoutMs,
       });

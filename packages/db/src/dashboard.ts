@@ -41,6 +41,7 @@ export async function getDashboardCounts(universityId: string, database?: Dashbo
     [subjects],
     [resources],
     [assignments],
+    [students],
   ] = await Promise.all([
     dbInstance.select({ total: count() }).from(schema.programs)
       .where(eq(schema.programs.universityId, universityId)),
@@ -58,6 +59,13 @@ export async function getDashboardCounts(universityId: string, database?: Dashbo
         eq(schema.assignments.universityId, universityId),
         eq(schema.assignments.status, "published"),
       )),
+    // Comptes étudiants rattachés à l'université, quelle que soit l'offre (aucune, essai, Pro) :
+    // même règle que le compteur du tableau de bord du siège (demande de M-Y du 03/12).
+    dbInstance.select({ total: count() }).from(schema.users)
+      .where(and(
+        eq(schema.users.role, "student"),
+        eq(schema.users.universityId, universityId),
+      )),
   ]);
 
   return {
@@ -66,6 +74,7 @@ export async function getDashboardCounts(universityId: string, database?: Dashbo
     subjects: subjects?.total ?? 0,
     resources: resources?.total ?? 0,
     assignments: assignments?.total ?? 0,
+    students: students?.total ?? 0,
   };
 }
 

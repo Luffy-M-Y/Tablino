@@ -1,7 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { decideLegalPublisherRefusal, LEGAL_PUBLISHER } from "@tablino/auth/legal-publisher";
 import { getAdminSignupHostRedirect, isAdminProxyPathAllowed, resolveAdminHost } from "./lib/admin-host.mjs";
 
 export function proxy(request: NextRequest) {
+  // Mise en ligne bloquée tant que l'éditeur légal n'est pas rempli (accords du 29/11).
+  const legalRefusal = decideLegalPublisherRefusal(process.env.NODE_ENV, LEGAL_PUBLISHER);
+  if (legalRefusal !== null) {
+    return new NextResponse(null, { status: legalRefusal, headers: { "Cache-Control": "no-store" } });
+  }
+
   const host = request.headers.get("host");
   const adminRootDomain = process.env.ADMIN_ROOT_DOMAIN;
   const resolution = resolveAdminHost(
@@ -50,5 +57,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/).*)"],
 };

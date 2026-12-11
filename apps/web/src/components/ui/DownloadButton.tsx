@@ -99,16 +99,13 @@ export function DownloadButton({ href, title }: Props) {
       href={href}
       onClick={handleClick}
       aria-busy={loading}
-      aria-label={loading ? undefined : `Télécharger ${title}`}
-      className={`${primaryButtonClass} relative !w-auto inline-flex shrink-0 items-center justify-center gap-1.5 overflow-hidden`}
+      aria-label={loading ? `Téléchargement de ${title}…` : `Télécharger ${title}`}
+      title={loading ? (percent !== null ? `Téléchargement… ${percent} %` : "Téléchargement…") : "Télécharger"}
+      className={`${primaryButtonClass} relative !w-11 !px-0 inline-flex shrink-0 items-center justify-center overflow-hidden`}
     >
       {loading ? (
         <>
-          <LoaderCircle size={15} aria-hidden="true" className="shrink-0 motion-safe:animate-spin" />
-          <span>
-            {preparing ? "Préparation…" : "Téléchargement…"}
-            {percent !== null ? <span className="ml-1 tabular-nums">{percent} %</span> : null}
-          </span>
+          <LoaderCircle size={20} aria-hidden="true" className="shrink-0 motion-safe:animate-spin" />
           {percent !== null ? (
             <span
               aria-hidden="true"
@@ -119,13 +116,10 @@ export function DownloadButton({ href, title }: Props) {
           ) : null}
         </>
       ) : (
-        <>
-          <Download size={15} aria-hidden="true" />
-          Télécharger
-        </>
+        <Download size={20} aria-hidden="true" />
       )}
       <span className="sr-only" role="status" aria-live="polite">
-        {loading ? "Téléchargement en cours" : state.status === "done" ? "Téléchargement terminé" : ""}
+        {loading ? `Téléchargement en cours${percent !== null ? ` : ${percent} %` : ""}` : state.status === "done" ? "Téléchargement terminé" : ""}
       </span>
     </a>
   );

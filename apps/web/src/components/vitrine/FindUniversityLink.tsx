@@ -10,10 +10,13 @@ export function FindUniversityLink({
   className,
   children,
   ariaLabel,
+  magnetic = false,
 }: {
   className: string;
   children: ReactNode;
   ariaLabel?: string;
+  /** Bouton « magnétique » sur ordinateur (VitrineMotion). */
+  magnetic?: boolean;
 }) {
   function handleClick(event: MouseEvent<HTMLAnchorElement>) {
     const input = document.getElementById(UNIVERSITY_FINDER_INPUT_ID);
@@ -25,7 +28,7 @@ export function FindUniversityLink({
   }
 
   return (
-    <a href={`#${UNIVERSITY_FINDER_INPUT_ID}`} onClick={handleClick} className={className} aria-label={ariaLabel}>
+    <a href={`#${UNIVERSITY_FINDER_INPUT_ID}`} onClick={handleClick} className={className} aria-label={ariaLabel} data-mo-magnetic={magnetic ? "" : undefined}>
       {children}
     </a>
   );

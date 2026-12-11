@@ -2,7 +2,7 @@ export const instant = false;
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AuthShell } from "@/components/ui/kit";
+import { AuthShell } from "@/components/ui/auth-shell";
 import { buildUniversityWebAppManifest } from "@/lib/pwa-install.mjs";
 import { getUniversityAppIdentity } from "@/lib/queries";
 import { getCurrentUniversityIdOrNull } from "@/lib/university";

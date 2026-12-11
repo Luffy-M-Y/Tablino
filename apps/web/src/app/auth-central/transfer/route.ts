@@ -5,6 +5,13 @@ import { getSessionCookieConfig } from "@tablino/auth";
 import { authOptions } from "@/lib/auth";
 import { getTenantReturnUrl } from "@/lib/tenant-return-url.mjs";
 import { buildTransferRedirectUrl } from "@/lib/auth-central-transfer.mjs";
+import {
+  appendOauthReturnSignature,
+  getOauthReturnBindingCookieOptions,
+  isOauthReturnBindingValue,
+  OAUTH_RETURN_BINDING_COOKIE_NAME,
+  signOauthReturnCode,
+} from "@/lib/oauth-return-binding.mjs";
 
 const NO_STORE_HEADERS = {
   "Cache-Control": "no-store",
@@ -49,6 +56,10 @@ export async function GET(request: NextRequest) {
   const baseUrl = getTenantReturnUrl({ slug, rootDomain, secure });
   if (baseUrl === null) return refuse();
 
+  // Liaison posée au départ par ce navigateur : sans elle, aucun code n'est créé.
+  const binding = request.cookies.get(OAUTH_RETURN_BINDING_COOKIE_NAME)?.value;
+  if (!isOauthReturnBindingValue(binding)) return refuse();
+
   // Crée le code de transfert.
   let code: string;
   try {
@@ -70,7 +81,11 @@ export async function GET(request: NextRequest) {
   }
 
   // Construit l'URL finale avec le code et redirige.
-  const redirectUrl = buildTransferRedirectUrl({ slug, rootDomain, secure, code });
+  const unsignedUrl = buildTransferRedirectUrl({ slug, rootDomain, secure, code });
+  const signature = signOauthReturnCode(code, binding, process.env.NEXTAUTH_SECRET);
+  const redirectUrl = unsignedUrl === null || signature === null
+    ? null
+    : appendOauthReturnSignature(unsignedUrl, signature);
   if (redirectUrl === null) {
     const response = refuse();
     response.cookies.set(config.name, "", { ...config.options, maxAge: 0 });
@@ -82,5 +97,7 @@ export async function GET(request: NextRequest) {
     headers: NO_STORE_HEADERS,
   });
   response.cookies.set(config.name, "", { ...config.options, maxAge: 0 });
+  // Liaison à usage unique sur l'hôte central.
+  response.cookies.set(OAUTH_RETURN_BINDING_COOKIE_NAME, "", { ...getOauthReturnBindingCookieOptions(secure), maxAge: 0 });
   return response;
 }

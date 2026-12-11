@@ -4,17 +4,18 @@ import { sendAdminRevocationAlertEmail } from "../src/index";
 
 async function captureEmail(
   send: () => Promise<void>,
-): Promise<{ to: Array<{ email: string }>; subject: string; htmlContent: string; textContent: string }> {
+): Promise<{ sender: { email: string; name?: string }; to: Array<{ email: string }>; subject: string; htmlContent: string; textContent: string }> {
   const previousApiKey = process.env.BREVO_API_KEY;
   const previousSender = process.env.BREVO_SENDER_EMAIL;
   const previousFetch = globalThis.fetch;
   const captured: {
-    payload?: { to: Array<{ email: string }>; subject: string; htmlContent: string; textContent: string };
+    payload?: { sender: { email: string; name?: string }; to: Array<{ email: string }>; subject: string; htmlContent: string; textContent: string };
   } = {};
   process.env.BREVO_API_KEY = "test-api-key";
   process.env.BREVO_SENDER_EMAIL = "sender@example.test";
   globalThis.fetch = async (_input, init) => {
     captured.payload = JSON.parse(String(init?.body)) as {
+      sender: { email: string; name?: string };
       to: Array<{ email: string }>;
       subject: string;
       htmlContent: string;
@@ -36,6 +37,20 @@ async function captureEmail(
   if (captured.payload === undefined) throw new Error("Email payload was not captured.");
   return captured.payload;
 }
+
+test("emails are sent from the configured address under the MyTablino name", async () => {
+  const payload = await captureEmail(() => sendAdminRevocationAlertEmail(
+    "chief@example.test",
+    {
+      revokerEmail: "chief@example.test",
+      revokedEmail: "editor@example.test",
+      role: "super_admin_editor",
+      revokedAt: new Date("2026-11-21T15:30:00.000Z"),
+    },
+  ));
+
+  assert.deepEqual(payload.sender, { email: "sender@example.test", name: "MyTablino" });
+});
 
 test("revocation alert is addressed to recipient and contains revoker, revoked, role and timestamp", async () => {
   const date = new Date("2026-11-21T15:30:00.000Z");

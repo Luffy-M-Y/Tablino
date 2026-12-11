@@ -5,9 +5,18 @@ import Link from "next/link";
 import { Search, X } from "lucide-react";
 import { loadSearchIndexAction } from "@/app/recherche/actions";
 import type { SearchCatalog } from "@tablino/db";
-import { searchCatalog } from "@tablino/db/search-catalog";
+import { searchCatalog, type SearchResultKind } from "@tablino/db/search-catalog";
+import { SearchHighlight } from "@/components/ui/SearchHighlight";
 
 type Scope = "all" | "program" | "subject";
+
+// Une couleur par type de résultat : filière, matière, cours (bleu de la marque), devoir (orange des devoirs).
+const KIND_BADGE_CLASS: Record<SearchResultKind, string> = {
+  program: "bg-sky-100 text-sky-900",
+  subject: "bg-violet-100 text-violet-900",
+  resource: "bg-blue-100 text-blue-900",
+  assignment: "bg-orange-100 text-orange-900",
+};
 type IndexState =
   | { status: "idle" | "loading" | "error" }
   | { status: "ready"; catalog: SearchCatalog };
@@ -30,6 +39,13 @@ export function SearchBox() {
   const results = search.results;
   const truncated = search.truncated;
   const searched = index.status === "ready" && query.trim().length >= 2;
+
+  // Fermeture : saisie et filtre effacés, la recherche suivante repart d'une barre vide.
+  function closeSearch() {
+    setOpen(false);
+    setQuery("");
+    setScope("all");
+  }
 
   // Index rechargé à chaque ouverture : il reste à jour.
   function loadIndex() {
@@ -59,6 +75,8 @@ export function SearchBox() {
         return;
       }
       setOpen(false);
+      setQuery("");
+      setScope("all");
     }
     document.addEventListener("pointerdown", handlePointerDown);
     return function () {
@@ -76,14 +94,15 @@ export function SearchBox() {
         aria-controls="search-panel"
         className="flex items-center justify-center rounded-lg p-2 text-[color:var(--color-muted-foreground)] hover:bg-[color:var(--color-background)] hover:text-[color:var(--color-primary-text)] focus-visible:outline-2 focus-visible:outline-[color:var(--color-ring)]"
         onClick={function () {
-          const nextOpen = !open;
-          setOpen(nextOpen);
-          if (nextOpen) {
-            loadIndex();
-            setTimeout(function () {
-              inputRef.current?.focus();
-            }, 0);
+          if (open) {
+            closeSearch();
+            return;
           }
+          setOpen(true);
+          loadIndex();
+          setTimeout(function () {
+            inputRef.current?.focus();
+          }, 0);
         }}
       >
         <Search size={16} aria-hidden="true" />
@@ -97,7 +116,7 @@ export function SearchBox() {
           className="absolute top-full left-0 right-0 z-50 border-t border-[color:var(--color-border)] bg-white p-3 shadow-md"
           onKeyDown={function (event) {
             if (event.key === "Escape") {
-              setOpen(false);
+              closeSearch();
               buttonRef.current?.focus();
             }
           }}
@@ -125,7 +144,7 @@ export function SearchBox() {
               className="flex items-center justify-center rounded-lg p-2 text-[color:var(--color-muted-foreground)] hover:bg-[color:var(--color-background)] hover:text-[color:var(--color-primary-text)] focus-visible:outline-2 focus-visible:outline-[color:var(--color-ring)]"
               aria-label="Fermer la recherche"
               onClick={function () {
-                setOpen(false);
+                closeSearch();
                 buttonRef.current?.focus();
               }}
             >
@@ -176,12 +195,14 @@ export function SearchBox() {
                       <Link
                         href={result.href}
                         className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[color:var(--color-muted-foreground)] hover:bg-[color:var(--color-background)] hover:text-[color:var(--color-primary-text)] focus-visible:outline-2 focus-visible:outline-[color:var(--color-ring)]"
-                        onClick={function () {
-                          setOpen(false);
-                        }}
+                        onClick={closeSearch}
                       >
-                        <span className="font-medium text-[color:var(--color-foreground)]">{result.segments[0]}</span>
-                        <span className="text-[color:var(--color-muted-foreground)]">{result.segments.slice(1).join(" / ")}</span>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${KIND_BADGE_CLASS[result.kind]}`}>
+                          {result.segments[0]}
+                        </span>
+                        <span className="min-w-0 text-[color:var(--color-muted-foreground)] [overflow-wrap:anywhere]">
+                          <SearchHighlight text={result.segments.slice(1).join(" / ")} query={query} />
+                        </span>
                       </Link>
                     </li>
                   );

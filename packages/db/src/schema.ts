@@ -78,6 +78,63 @@ export const universityPayoutDetails = pgTable("university_payout_details", {
   unique("university_payout_details_university_id_uq").on(t.universityId),
 ]).enableRLS();
 
+// Vérification du numéro Mobile Money par WhatsApp (accord du 03/12) : l'université envoie
+// « MYTABLINO <code> » au numéro MyTablino. Numéro et code gardés en empreintes HMAC seulement.
+export const payoutPhoneVerifications = pgTable("payout_phone_verifications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  universityId: uuid("university_id")
+    .references(() => universities.id, { onDelete: "cascade" })
+    .notNull(),
+  phoneHash: text("phone_hash").notNull(),
+  codeHash: text("code_hash").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  verifiedAt: timestamp("verified_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  index("payout_phone_verifications_university_idx").on(t.universityId, t.createdAt),
+  index("payout_phone_verifications_code_idx").on(t.codeHash),
+]).enableRLS();
+
+// Secours sans WhatsApp (accord du 04/12) : le siège vérifie le numéro par un dépôt test.
+export const payoutPhoneManualRequests = pgTable("payout_phone_manual_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  universityId: uuid("university_id")
+    .references(() => universities.id, { onDelete: "cascade" })
+    .notNull(),
+  phoneHash: text("phone_hash").notNull(),
+  phoneEncrypted: text("phone_encrypted").notNull(),
+  status: varchar("status", { length: 20 }).notNull().default("pending"),
+  requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  check("payout_phone_manual_requests_status_check", sql`${t.status} in ('pending', 'approved', 'rejected')`),
+  uniqueIndex("payout_phone_manual_requests_one_pending_uq").on(t.universityId).where(sql`${t.status} = 'pending'`),
+  index("payout_phone_manual_requests_university_idx").on(t.universityId, t.createdAt),
+]).enableRLS();
+
+// Versements faits à la main par le siège (accord du 05/12) : registre sans modification ni
+// suppression. Solde dû = parts université des paiements moins la somme des versements.
+export const universityPayouts = pgTable("university_payouts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  universityId: uuid("university_id")
+    .references(() => universities.id, { onDelete: "restrict" })
+    .notNull(),
+  amountXof: integer("amount_xof").notNull(),
+  operator: text("operator").notNull(),
+  operatorReference: varchar("operator_reference", { length: 64 }).notNull(),
+  transferredAt: timestamp("transferred_at", { withTimezone: true }).notNull(),
+  recordedBy: uuid("recorded_by")
+    .references(() => users.id, { onDelete: "restrict" })
+    .notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  check("university_payouts_amount_check", sql`${t.amountXof} > 0`),
+  uniqueIndex("university_payouts_operator_reference_uq").on(t.operator, t.operatorReference),
+  index("university_payouts_university_idx").on(t.universityId, t.transferredAt),
+]).enableRLS();
+
 // ─── Programs (filières) ──────────────────────────────────────────────────────
 
 export const programs = pgTable("programs", {
@@ -791,9 +848,35 @@ export const subscriptions = pgTable("subscriptions", {
   shareBps: integer("share_bps"),
   universityAmount: integer("university_amount"),
   platformAmount: integer("platform_amount"),
+  // Frais de l'agrégateur et net reçu (accord du 07/12) ; null pour les paiements d'avant.
+  feeAmount: integer("fee_amount"),
+  netAmount: integer("net_amount"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => [
   index("subscriptions_user_idx").on(t.userId),
   index("subscriptions_university_idx").on(t.universityId),
   check("subscriptions_split_check", sql.raw("(plan IS NULL AND university_id IS NULL AND share_bps IS NULL AND university_amount IS NULL AND platform_amount IS NULL) OR (plan IS NOT NULL AND university_id IS NOT NULL AND share_bps IS NOT NULL AND university_amount IS NOT NULL AND platform_amount IS NOT NULL AND share_bps >= 0 AND share_bps <= 10000 AND university_amount >= 0 AND platform_amount >= 0 AND university_amount + platform_amount = amount)")),
+  check("subscriptions_fee_net_check", sql`(${t.feeAmount} is null and ${t.netAmount} is null) or (${t.feeAmount} >= 0 and ${t.netAmount} > 0 and ${t.feeAmount} + ${t.netAmount} = ${t.amount})`),
+]).enableRLS();
+
+// Paiements en cours chez l'agrégateur (accord du 07/12) : relie une session de paiement à
+// l'étudiant, car le webhook SasPay ne nomme ni l'étudiant ni la session.
+export const paymentCheckouts = pgTable("payment_checkouts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  provider: varchar("provider", { length: 20 }).notNull(),
+  sessionId: varchar("session_id", { length: 64 }).notNull(),
+  userId: uuid("user_id")
+    .references(() => users.id, { onDelete: "cascade" })
+    .notNull(),
+  universityId: uuid("university_id")
+    .references(() => universities.id, { onDelete: "cascade" })
+    .notNull(),
+  amountXof: integer("amount_xof").notNull(),
+  transactionId: varchar("transaction_id", { length: 64 }),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  check("payment_checkouts_amount_check", sql`${t.amountXof} > 0`),
+  uniqueIndex("payment_checkouts_session_uq").on(t.provider, t.sessionId),
+  index("payment_checkouts_open_idx").on(t.provider, t.createdAt).where(sql`${t.completedAt} is null`),
 ]).enableRLS();

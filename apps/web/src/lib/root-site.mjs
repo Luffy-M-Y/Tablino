@@ -1,3 +1,4 @@
+import { isLegalPagePath } from "./site-legal.mjs";
 import { inspectUniversityHost } from "./university-host.mjs";
 import { buildTenantUrl } from "./tenant-return-url.mjs";
 
@@ -16,13 +17,15 @@ export function isRootSiteHost(host, rootDomain) {
 }
 
 /**
- * Nom d'hôte attendu par Turnstile sur le site vitrine, ou null hors du domaine racine.
- * @param {string | null} host
- * @param {string | undefined} rootDomain
+ * Chemin interne servi pour un chemin du domaine racine : la vitrine pour « / » et
+ * « /vitrine », « /vitrine/<page> » pour une page légale, null sinon (« Adresse inconnue »).
+ * @param {string} pathname
+ * @returns {string | null}
  */
-export function getRootSiteTurnstileHostname(host, rootDomain) {
-  if (!isRootSiteHost(host, rootDomain)) return null;
-  return new URL(`http://${host}`).hostname.toLowerCase();
+export function getRootSiteRewritePath(pathname) {
+  if (pathname === "/" || pathname === ROOT_SITE_PATH) return ROOT_SITE_PATH;
+  if (isLegalPagePath(pathname)) return ROOT_SITE_PATH + pathname;
+  return null;
 }
 
 /**

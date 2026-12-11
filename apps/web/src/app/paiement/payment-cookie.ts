@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getSessionCookieConfig } from "@tablino/auth";
-import { PAYMENT_REFERENCE_TTL_SECONDS } from "@/lib/geniuspay-payment.mjs";
+import { PAYMENT_REFERENCE_TTL_SECONDS } from "@/lib/saspay-payment.mjs";
 
 /** Cookie de la référence du paiement en cours : mêmes options que la session (httpOnly, lax, Secure en https). */
 export function getPaymentCookieConfig() {

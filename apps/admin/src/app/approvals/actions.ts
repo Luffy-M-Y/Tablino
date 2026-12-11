@@ -1,6 +1,6 @@
 "use server";
 
-import { approveUniversity, deletePendingUniversityRequest } from "@tablino/db";
+import { approveUniversity, decidePayoutPhoneManualRequest, deletePendingUniversityRequest } from "@tablino/db";
 import { sendUniversityApprovedEmail } from "@tablino/email";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -9,6 +9,7 @@ import {
   buildRequestDeletionErrorMessage,
   resolveApprovalEmailStatus,
 } from "@/lib/approval-messages.mjs";
+import { notifyUniversityOfVerifiedPayoutPhone } from "@/lib/payout-phone-manual-alert";
 
 export type ApprovalActionState = {
   status: "idle" | "success" | "error";
@@ -126,4 +127,45 @@ export async function deletePendingUniversityRequestAction(
   revalidatePath("/approvals");
   revalidatePath("/");
   redirect("/approvals?status=deleted");
+}
+
+/**
+ * Secours sans WhatsApp (accord du 04/12) : le super admin seul valide ou refuse le numéro
+ * après son dépôt test hors ligne. La validation n'accepte pas le contrat : elle débloque le bouton
+ * d'une université en attente ou confirme le numéro d'une université active ; l'université reçoit
+ * un e-mail (un échec d'envoi ne bloque rien).
+ */
+export async function decidePayoutPhoneManualRequestAction(formData: FormData): Promise<void> {
+  const actor = await requireSuperAdminAccess();
+  const decisionField = readStringField(formData, "decision");
+  const decision = decisionField === "approved" || decisionField === "rejected" ? decisionField : null;
+  if (decision === null) redirect("/approvals?numero=erreur");
+
+  let result;
+  try {
+    result = await decidePayoutPhoneManualRequest({
+      actorId: actor.id,
+      requestId: readStringField(formData, "requestId"),
+      decision,
+    });
+  } catch {
+    redirect("/approvals?numero=erreur");
+  }
+
+  if (!result.ok) {
+    console.warn(JSON.stringify({ event: "payout_phone_manual_decision_refused", reason: result.reason }));
+    redirect(result.reason === "already_decided" ? "/approvals?numero=deja" : "/approvals?numero=erreur");
+  }
+
+  console.info(JSON.stringify({ event: "payout_phone_manual_decided", decision }));
+  let emailSent = false;
+  if (decision === "approved" && result.notifyEmail) {
+    emailSent = await notifyUniversityOfVerifiedPayoutPhone(result.notifyEmail, result.universityName);
+  }
+  revalidatePath("/approvals");
+  redirect(
+    decision === "rejected"
+      ? "/approvals?numero=refuse"
+      : emailSent ? "/approvals?numero=valide" : "/approvals?numero=valide-sans-email",
+  );
 }

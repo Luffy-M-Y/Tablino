@@ -29,6 +29,7 @@ test("getContractClauses contains mandatory label 'part qui revient à l'univers
   const clauses = getContractClauses(3000);
   assert.equal(clauses.revenueSharing.label, "part qui revient à l'université");
   assert.ok(clauses.revenueSharing.description.includes("part qui revient à l'université"));
+  assert.ok(clauses.revenueSharing.description.includes("revenus nets générés, c'est-à-dire après déduction des frais de paiement"));
 
   const fullText = JSON.stringify(clauses);
   assert.ok(fullText.includes("part qui revient à l'université"));

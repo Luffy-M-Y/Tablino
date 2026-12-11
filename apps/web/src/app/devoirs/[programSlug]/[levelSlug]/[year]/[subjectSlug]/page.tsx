@@ -12,6 +12,8 @@ import {
 } from "@/lib/queries";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { DownloadButton } from "@/components/ui/DownloadButton";
+import { ViewButton } from "@/components/ui/ViewButton";
+import { viewableContentType } from "@/lib/file-download.mjs";
 import { formatFileSize } from "@/lib/file-size.mjs";
 import { StepIndicator } from "@/components/ui/StepIndicator";
 import { PageHero, mutedClass, cardClass } from "@/components/ui/kit";
@@ -88,6 +90,7 @@ export default async function DevoirsListePage({
           {assignments.map((a) => {
             const { label: statusLabel, color, Icon: StatusIcon } = getDueStatus(a.dueDate);
             const title = a.title.replace(/^\[.*?\]\s*/, "") || a.title;
+            const viewType = viewableContentType(a.fileKey, universityId);
             const fileSize = a.fileKey ? formatFileSize(a.fileSizeBytes) : null;
 
             return (
@@ -97,7 +100,7 @@ export default async function DevoirsListePage({
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium text-[color:var(--color-text)]">{title}</p>
+                    <p className="font-medium text-[color:var(--color-text)] [overflow-wrap:anywhere]">{title}</p>
                     {a.instructions && (
                       <p className={`text-sm ${mutedClass} mt-1 line-clamp-2`}>{a.instructions}</p>
                     )}
@@ -111,7 +114,12 @@ export default async function DevoirsListePage({
                   </div>
 
                   {a.fileKey ? (
-                    <DownloadButton href={`/fichiers/${a.id}`} title={title} />
+                    <div className="flex shrink-0 items-center gap-2">
+                      {viewType ? (
+                        <ViewButton href={`/fichiers/${a.id}/voir`} title={title} contentType={viewType} />
+                      ) : null}
+                      <DownloadButton href={`/fichiers/${a.id}`} title={title} />
+                    </div>
                   ) : (
                     <div
                       aria-label="Fichier non disponible"

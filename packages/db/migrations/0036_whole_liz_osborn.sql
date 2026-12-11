@@ -1,0 +1,3 @@
+ALTER TABLE "subscriptions" ADD COLUMN "fee_amount" integer;--> statement-breakpoint
+ALTER TABLE "subscriptions" ADD COLUMN "net_amount" integer;--> statement-breakpoint
+ALTER TABLE "subscriptions" ADD CONSTRAINT "subscriptions_fee_net_check" CHECK (("subscriptions"."fee_amount" is null and "subscriptions"."net_amount" is null) or ("subscriptions"."fee_amount" >= 0 and "subscriptions"."net_amount" > 0 and "subscriptions"."fee_amount" + "subscriptions"."net_amount" = "subscriptions"."amount"));

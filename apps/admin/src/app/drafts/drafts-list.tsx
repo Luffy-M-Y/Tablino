@@ -11,6 +11,7 @@ import {
 } from "@/components/admin-ui";
 import { PublishDraftForm } from "./publish-draft-form";
 import { PublishProgramForm } from "./publish-program-form";
+import { SearchHighlight } from "@/components/search-highlight";
 
 type DraftListItem = {
   id: string;
@@ -197,9 +198,9 @@ export function DraftFilesList({
           {matchingDrafts.map((draft) => (
             <li key={draft.kind + ":" + draft.id}>
               <AdminCard className="p-4">
-                <h2 className="font-semibold">{draft.title}</h2>
+                <h2 className="font-semibold"><SearchHighlight text={draft.title} query={query} /></h2>
                 <p>{draft.kind === "resource" ? "Cours" : "Devoir"}</p>
-                <p>{draft.programName + ", " + draft.levelName + ", " + draft.subjectName}</p>
+                <p><SearchHighlight text={draft.programName + ", " + draft.levelName + ", " + draft.subjectName} query={query} /></p>
                 <p>{new Date(draft.createdAt).toLocaleDateString("fr-FR")}</p>
                 {draft.programStatus === "draft" && (
                   <p>

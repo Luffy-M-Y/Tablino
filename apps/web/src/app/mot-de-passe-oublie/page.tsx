@@ -4,7 +4,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { hasStudentSession } from "@/lib/authorization";
 import { BackButton } from "@/components/ui/BackButton";
-import { AuthShell, authCardClass, linkClass, mutedClass } from "@/components/ui/kit";
+import { AuthShell } from "@/components/ui/auth-shell";
+import { authCardClass, linkClass, mutedClass } from "@/components/ui/kit";
 import { RequestResetForm } from "./request-form";
 
 export default async function MotDePasseOubliePage() {

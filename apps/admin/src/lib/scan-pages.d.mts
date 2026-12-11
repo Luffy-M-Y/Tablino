@@ -1,5 +1,10 @@
 export const MAX_SCAN_SIDE: number;
 export function computeScaledSize(width: number, height: number): { width: number; height: number } | null;
+export type ScanRotation = 0 | 90 | 180 | 270;
+export function defaultScanRotation(width: number, height: number): ScanRotation;
+export function nextScanRotation(rotation: ScanRotation): ScanRotation;
+export function rotatedSize(width: number, height: number, rotation: ScanRotation): { width: number; height: number };
+export function scanProgressPercent(pageIndex: number, total: number, pageProgress: number): number;
 export function buildScanFileName(date: Date): string;
 export function normalizeBulletWords(words: string[], options?: { quoteIsBullet?: boolean }): string[];
 export function normalizeHeadingWords(words: string[]): string[];

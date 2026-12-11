@@ -5,7 +5,6 @@ import {
   buildUniversityAdminLoginUrl,
   buildUniversityStudentUrl,
   getHostSlugForUniversity,
-  getRootSiteTurnstileHostname,
   isRootSiteHost,
 } from "../src/lib/root-site.mjs";
 
@@ -19,13 +18,6 @@ test("isRootSiteHost accepts only the exact root domain", () => {
   assert.equal(isRootSiteHost(null, "tablino.bf"), false);
   assert.equal(isRootSiteHost("tablino.bf", undefined), false);
   assert.equal(isRootSiteHost("tablino.bf", ""), false);
-});
-
-test("getRootSiteTurnstileHostname returns the root hostname and refuses tenant hosts", () => {
-  assert.equal(getRootSiteTurnstileHostname("localhost:3000", "localhost:3000"), "localhost");
-  assert.equal(getRootSiteTurnstileHostname("Tablino.bf", "tablino.bf"), "tablino.bf");
-  assert.equal(getRootSiteTurnstileHostname("iscom.tablino.bf", "tablino.bf"), null);
-  assert.equal(getRootSiteTurnstileHostname(null, "tablino.bf"), null);
 });
 
 test("getHostSlugForUniversity inverts the host slug map", () => {

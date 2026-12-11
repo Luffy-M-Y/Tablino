@@ -287,11 +287,58 @@ test("recordVerifiedPayment records a paid plan and splits the amount", async ()
     shareBps: 3000,
     universityAmount: 299,
     platformAmount: 700,
+    feeAmount: null,
+    netAmount: null,
   });
   assert.equal(fake.updates.length, 1);
   assert.equal(fake.updates[0].table, schema.users);
   assert.equal(fake.updates[0].values.currentPlan, "premium_pro");
   assert.deepEqual(fake.updates[0].values.subscriptionExpiresAt, result.periodEnd);
+});
+
+test("recordVerifiedPayment computes the university share on the net amount", async () => {
+  const now = new Date("2026-12-07T11:10:00.000Z");
+  const fake = createMemoryDatabase(
+    [[studentRow()], [{ revenueShareBps: 3000 }]],
+    [[{ id: "subscription-a" }]],
+  );
+
+  const result = await recordVerifiedPayment(paymentInput({ netAmountXof: 946 }), fake.database, now);
+
+  if (!result.ok || result.duplicate) { assert.fail("unexpected result"); }
+  assert.equal(result.universityAmount, 283);
+  assert.equal(result.platformAmount, 716);
+  assert.equal(fake.inserts[0].values?.universityAmount, 283);
+  assert.equal(fake.inserts[0].values?.platformAmount, 716);
+  assert.equal(fake.inserts[0].values?.feeAmount, 53);
+  assert.equal(fake.inserts[0].values?.netAmount, 946);
+  assert.equal(fake.inserts[0].values?.amount, 999);
+});
+
+test("recordVerifiedPayment accepts a net equal to the amount (no fee)", async () => {
+  const fake = createMemoryDatabase(
+    [[studentRow()], [{ revenueShareBps: 3000 }]],
+    [[{ id: "subscription-a" }]],
+  );
+
+  const result = await recordVerifiedPayment(paymentInput({ netAmountXof: 999 }), fake.database);
+
+  if (!result.ok || result.duplicate) { assert.fail("unexpected result"); }
+  assert.equal(result.universityAmount, 299);
+  assert.equal(fake.inserts[0].values?.feeAmount, 0);
+  assert.equal(fake.inserts[0].values?.netAmount, 999);
+});
+
+test("recordVerifiedPayment rejects an invalid net amount before transactions", async () => {
+  for (const netAmountXof of [0, -1, 1000, 9.5, Number.NaN]) {
+    const fake = createMemoryDatabase();
+
+    assert.deepEqual(await recordVerifiedPayment(paymentInput({ netAmountXof }), fake.database), {
+      ok: false,
+      reason: "invalid_net",
+    }, String(netAmountXof));
+    assert.equal(fake.transactionCount, 0);
+  }
 });
 
 test("recordVerifiedPayment starts the next period after a future subscription expiry", async () => {

@@ -12,6 +12,8 @@ import {
 } from "@/lib/queries";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { DownloadButton } from "@/components/ui/DownloadButton";
+import { ViewButton } from "@/components/ui/ViewButton";
+import { viewableContentType } from "@/lib/file-download.mjs";
 import { formatFileSize } from "@/lib/file-size.mjs";
 import { StepIndicator } from "@/components/ui/StepIndicator";
 import { PageHero, mutedClass, primaryButtonClass, cardClass } from "@/components/ui/kit";
@@ -88,6 +90,7 @@ export default async function CoursRessourcesPage({
           {resources.map((r) => {
             const title = r.title.replace(/^\[.*?\]\s*/, "") || r.title;
             const fileSize = formatFileSize(r.fileSizeBytes);
+            const viewType = viewableContentType(r.fileKey, universityId);
             const safeUrl = r.externalUrl && /^https?:\/\//i.test(r.externalUrl) ? r.externalUrl : null;
 
             return (
@@ -95,8 +98,8 @@ export default async function CoursRessourcesPage({
                 key={r.id}
                 className={`flex items-center justify-between gap-4 ${cardClass}`}
               >
-                <div className="min-w-0">
-                  <p className="font-medium text-[color:var(--color-text)] truncate">{title}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium text-[color:var(--color-text)] [overflow-wrap:anywhere]">{title}</p>
                   <p className={`text-xs ${mutedClass} mt-0.5`}>
                     {FORMAT_LABELS[r.format] ?? r.format}
                     {fileSize ? ` \u00b7 ${fileSize}` : ""}
@@ -115,7 +118,12 @@ export default async function CoursRessourcesPage({
                     Ouvrir
                   </a>
                 ) : r.fileKey ? (
-                  <DownloadButton href={`/fichiers/${r.id}`} title={title} />
+                  <div className="flex shrink-0 items-center gap-2">
+                    {viewType ? (
+                      <ViewButton href={`/fichiers/${r.id}/voir`} title={title} contentType={viewType} />
+                    ) : null}
+                    <DownloadButton href={`/fichiers/${r.id}`} title={title} />
+                  </div>
                 ) : (
                   <div
                     aria-disabled="true"

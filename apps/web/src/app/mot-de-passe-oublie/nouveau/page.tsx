@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { getPasswordResetConfirmedCookieConfig, verifyPasswordResetConfirmedToken } from "@tablino/auth";
 import { hasStudentSession } from "@/lib/authorization";
 import { BackButton } from "@/components/ui/BackButton";
-import { AuthShell, authCardClass, mutedClass } from "@/components/ui/kit";
+import { AuthShell } from "@/components/ui/auth-shell";
+import { authCardClass, mutedClass } from "@/components/ui/kit";
 import { NewPasswordForm } from "./new-password-form";
 
 export default async function NewPasswordPage() {

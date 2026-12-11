@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, FileText, Home, X, Menu } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const links = [
   { href: "/", label: "Accueil", icon: Home },
@@ -14,6 +14,34 @@ const links = [
 export function NavLinks() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  // Mobile : le menu ouvert se ferme par un toucher hors du menu, ou par Échap (demande du 05/12).
+  useEffect(function () {
+    if (!open) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as Node | null;
+      if (target === null) return;
+      if (menuRef.current?.contains(target) || buttonRef.current?.contains(target)) return;
+      setOpen(false);
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return function () {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
 
   return (
     <>
@@ -41,6 +69,8 @@ export function NavLinks() {
 
       {/* Mobile burger */}
       <button
+        ref={buttonRef}
+        type="button"
         className="md:hidden p-2 rounded-lg text-[color:var(--color-muted-foreground)] hover:bg-[color:var(--color-background)] hover:text-[color:var(--color-primary-text)] transition-colors"
         aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
         aria-expanded={open}
@@ -53,6 +83,7 @@ export function NavLinks() {
       {/* Mobile menu */}
       {open && (
         <div
+          ref={menuRef}
           id="mobile-menu"
           className="absolute top-full left-0 right-0 bg-white border-t border-[color:var(--color-border)] md:hidden z-50"
         >

@@ -94,3 +94,82 @@ form:has(#upload-file) > button[type="submit"] {
     align-self: flex-end;
   }
 }
+
+/* Code d'accès copié : la coche apparaît avec un léger rebond (0,45 s), rejouée à chaque copie. */
+@keyframes admin-copy-check {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-20deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.18) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.admin-copy-check {
+  animation: admin-copy-check 450ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-copy-check {
+    animation: none;
+  }
+}
+
+/* Retour au clic (demande de M-Y du 05/12) : le bouton ou le lien-bouton s'enfonce un peu.
+   En couche base : les classes Tailwind (transition, active:...) gardent la priorité. Sans effet
+   sur un lien dans le texte (élément en ligne : transform ne s'applique pas). */
+@layer base {
+  :where(a, button, [role="button"], summary, input[type="submit"], input[type="button"]) {
+    -webkit-tap-highlight-color: transparent;
+    transition-property: transform, color, background-color, border-color, box-shadow, opacity;
+    transition-duration: 120ms;
+    transition-timing-function: ease-out;
+  }
+
+  :where(a, button, [role="button"], summary, input[type="submit"], input[type="button"]):active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(0.97);
+  }
+}
+
+/* Barre de chargement en haut de page pendant l'ouverture d'une page (composant NavigationProgress). */
+.nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  height: 3px;
+  width: 0;
+  background: var(--color-primary);
+  box-shadow: 0 0 8px var(--color-primary);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+
+.nav-progress-active {
+  opacity: 1;
+  animation: nav-progress-grow 8s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes nav-progress-grow {
+  0% { width: 0; }
+  8% { width: 35%; }
+  100% { width: 92%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(a, button, [role="button"], summary, input[type="submit"], input[type="button"]):active {
+    transform: none;
+  }
+
+  .nav-progress-active {
+    animation: none;
+    width: 60%;
+  }
+}

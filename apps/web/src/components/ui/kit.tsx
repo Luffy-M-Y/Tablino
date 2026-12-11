@@ -1,6 +1,10 @@
 import Image from "next/image";
 import type { ComponentType, ReactNode } from "react";
 
+/** Pastille du sigle de l'université à côté de « MyTablino » (demande du 04/12). */
+export const universityTagClass =
+  "rounded-full bg-[color:var(--color-brand)]/10 px-2 py-0.5 text-xs font-bold tracking-wide text-[color:var(--color-brand)]";
+
 export const focusRing =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-ring)]";
 
@@ -50,42 +54,6 @@ export const variantStyles = {
   },
 };
 
-export function AuthShell({
-  title,
-  subtitle,
-  wide = false,
-  children,
-}: {
-  title: ReactNode;
-  subtitle?: ReactNode;
-  wide?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className="tbl-reveal mx-auto flex items-center justify-center px-4 py-4 sm:py-6">
-      <div className={`w-full ${wide ? "max-w-md" : "max-w-sm"}`}>
-        <p className="mb-2 flex items-center justify-center gap-2 text-base font-bold text-[color:var(--color-brand)]">
-          <Image src="/icons/icon-192.png" alt="" width={32} height={32} priority className="rounded-lg" />
-          MyTablino
-        </p>
-        <h1
-          className={`text-center text-xl font-bold text-[color:var(--color-text)] ${
-            subtitle ? "" : "mb-4"
-          }`}
-        >
-          {title}
-        </h1>
-        {subtitle ? (
-          <p className="mb-4 mt-1 text-center text-sm text-[color:var(--color-muted-foreground)]">
-            {subtitle}
-          </p>
-        ) : null}
-        {children}
-      </div>
-    </div>
-  );
-}
-
 export function PageContainer({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
@@ -114,7 +82,7 @@ export function PageHero({
           : "bg-[linear-gradient(135deg,var(--color-brand),var(--color-primary))]"
       }`}
     >
-      <Image src="/icons/icon-512.png" alt="" width={200} height={200} className="pointer-events-none absolute -right-8 -top-8 hidden rotate-12 rounded-[2.5rem] opacity-15 blur-[2px] sm:block" />
+      <Image src="/icons/icon-512.png" alt="" width={200} height={200} className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rotate-12 rounded-[2rem] opacity-15 blur-[2px] sm:-right-8 sm:-top-8 sm:h-[200px] sm:w-[200px] sm:rounded-[2.5rem]" />
       <div
         className={`relative flex items-center justify-center w-14 h-14 rounded-[var(--radius-rounded)] shrink-0 ${
           isDevoirs ? "bg-black/15" : "bg-white/15"
